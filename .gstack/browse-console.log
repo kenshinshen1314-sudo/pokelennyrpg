@@ -1,0 +1,26 @@
+[2026-03-25T13:08:19.674Z] [debug] [vite] connecting...
+[2026-03-25T13:08:19.865Z] [log] %c %c %c %c %c Phaser v3.90.0 (Canvas | Web Audio) %c https://phaser.io/v390 background: #ff0000 background: #ffff00 background: #00ff00 background: #00ffff color: #ffffff; background: #000000 background: transparent
+[2026-03-25T13:08:19.874Z] [warning] No map data found for key [object Object]
+[2026-03-25T13:08:19.874Z] [warning] Invalid Tilemap Layer ID: 0
+[2026-03-25T13:08:19.875Z] [debug] [vite] connected.
+[2026-03-25T13:08:53.176Z] [debug] [vite] connecting...
+[2026-03-25T13:08:53.229Z] [debug] [vite] connected.
+[2026-03-25T13:08:53.262Z] [log] %c %c %c %c %c Phaser v3.90.0 (Canvas | Web Audio) %c https://phaser.io/v390 background: #ff0000 background: #ffff00 background: #00ff00 background: #00ffff color: #ffffff; background: #000000 background: transparent
+[2026-03-25T13:08:53.412Z] [warning] No map data found for key world_map
+[2026-03-25T13:08:53.178Z] [debug] [vite] connecting...
+[2026-03-25T13:08:53.227Z] [debug] [vite] connected.
+[2026-03-25T13:08:53.257Z] [log] %c %c %c %c %c Phaser v3.90.0 (Canvas | Web Audio) %c https://phaser.io/v390 background: #ff0000 background: #ffff00 background: #00ff00 background: #00ffff color: #ffffff; background: #000000 background: transparent
+[2026-03-25T13:08:53.412Z] [warning] No map data found for key world_map
+[2026-03-25T13:09:12.245Z] [debug] [vite] connecting...
+[2026-03-25T13:09:12.266Z] [debug] [vite] connected.
+[2026-03-25T13:09:12.354Z] [log] %c %c %c %c %c Phaser v3.90.0 (Canvas | Web Audio) %c https://phaser.io/v390 background: #ff0000 background: #ffff00 background: #00ff00 background: #00ffff color: #ffffff; background: #000000 background: transparent
+[2026-03-25T13:09:12.499Z] [warning] No map data found for key world_map
+[2026-03-25T13:09:31.564Z] [debug] [vite] connecting...
+[2026-03-25T13:09:31.568Z] [debug] [vite] connected.
+[2026-03-25T13:09:31.642Z] [log] %c %c %c %c %c Phaser v3.90.0 (Canvas | Web Audio) %c https://phaser.io/v390 background: #ff0000 background: #ffff00 background: #00ff00 background: #00ffff color: #ffffff; background: #000000 background: transparent
+[2026-03-25T13:09:31.532Z] [debug] [vite] connecting...
+[2026-03-25T13:09:31.565Z] [debug] [vite] connected.
+[2026-03-25T13:09:31.651Z] [log] %c %c %c %c %c Phaser v3.90.0 (Canvas | Web Audio) %c https://phaser.io/v390 background: #ff0000 background: #ffff00 background: #00ff00 background: #00ffff color: #ffffff; background: #000000 background: transparent
+[2026-03-25T13:09:47.352Z] [debug] [vite] connecting...
+[2026-03-25T13:09:47.378Z] [debug] [vite] connected.
+[2026-03-25T13:09:47.461Z] [log] %c %c %c %c %c Phaser v3.90.0 (Canvas | Web Audio) %c https://phaser.io/v390 background: #ff0000 background: #ffff00 background: #00ff00 background: #00ffff color: #ffffff; background: #000000 background: transparent
