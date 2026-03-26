@@ -41,12 +41,15 @@ export const GAME = {
   MOBILE_BREAKPOINT: 768,
 } as const;
 
-export const ZONE_COLORS = {
-  zone_1: { primary: 0x4a7c59, mid: 0x6b9b6b, light: 0x8fbc8f, name: 'The Inbox' },
-  zone_2: { primary: 0x4a6fa5, mid: 0x6b8cba, light: 0xa0c4e8, name: 'PM Playground' },
-  zone_3: { primary: 0xc97b3d, mid: 0xe8a85c, light: 0xf5c896, name: 'Growth Lab' },
-  zone_4: { primary: 0x7b5ea7, mid: 0xa67bc5, light: 0xc9a8e0, name: 'Builder\'s Dojo' },
-  zone_5: { primary: 0xd4a017, mid: 0xf0c040, light: 0xf8d878, name: 'Mastery Summit' },
+export const ZONE_COLORS: Record<ZoneId, {
+  primary: number; bright: number; dark: number; mid: number;
+  text: string; name: string;
+}> = {
+  zone_1: { primary: 0x4a7c59, bright: 0x6b9b6b, dark: 0x2d5a3a, mid: 0x5a9e73, text: '#c8f0c8', name: 'The Inbox' },
+  zone_2: { primary: 0x4a6fa5, bright: 0x6b8cba, dark: 0x2a4a7a, mid: 0x5a8fc8, text: '#c8e0f0', name: 'PM Playground' },
+  zone_3: { primary: 0xc97b3d, bright: 0xe8a85c, dark: 0x8a4a1a, mid: 0xe8a040, text: '#f8e8c8', name: 'Growth Lab' },
+  zone_4: { primary: 0x7b5ea7, bright: 0xa67bc5, dark: 0x4a2a7a, mid: 0x9060b8, text: '#e0c8f0', name: 'Builder\'s Dojo' },
+  zone_5: { primary: 0xd4a017, bright: 0xf0c040, dark: 0x8a6000, mid: 0xe8a820, text: '#f8f0c0', name: 'Mastery Summit' },
 } as const;
 
 export const ZONE_THRESHOLDS: Record<ZoneId, number> = {

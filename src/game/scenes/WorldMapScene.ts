@@ -2,11 +2,8 @@ import Phaser from 'phaser';
 import {
   GAME,
   ZONE_COLORS,
-  SEMANTIC_COLORS,
   ZoneId,
   getZoneByXp,
-  getXpForNextZone,
-  ZONE_THRESHOLDS,
 } from '../utils/Constants';
 import { GameState } from '../Game';
 import { MockData } from './MockData';
@@ -14,10 +11,8 @@ import { MockData } from './MockData';
 export class WorldMapScene extends Phaser.Scene {
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
   private wasd!: { W: Phaser.Input.Keyboard.Key; A: Phaser.Input.Keyboard.Key; S: Phaser.Input.Keyboard.Key; D: Phaser.Input.Keyboard.Key };
-  private zoneNameText!: Phaser.GameObjects.Text;
-  private hud!: HUD;
   private playerSprite!: Phaser.GameObjects.Sprite;
-  private floorTiles: Phaser.GameObjects.Sprite[] = [];
+  private encounterCooldown = 0;
 
   constructor() {
     super({ key: 'WorldMapScene' });
@@ -28,116 +23,156 @@ export class WorldMapScene extends Phaser.Scene {
 
     const zone = getZoneByXp(GameState.player.xp);
     GameState.player.zone = zone;
+    const zoneColor = ZONE_COLORS[zone];
 
     this.createMap(zone);
     this.createPlayer();
-    this.createHUD();
-    this.createButtons();
     this.setupInput();
 
-    // Zone name
-    this.zoneNameText = this.add.text(16, 16, ZONE_COLORS[zone].name.toUpperCase(), {
+    // Zone name badge (top left, inside grass)
+    this.add.text(28, 20, zoneColor.name.toUpperCase(), {
       fontFamily: GAME.FONT_FAMILY,
-      fontSize: '10px',
-      color: '#f0f0f0',
+      fontSize: '8px',
+      color: zoneColor.text,
     }).setDepth(100);
 
-    this.prefetchQuestions(zone);
+    // Control hint (bottom left, inside grass)
+    this.add.text(28, this.scale.height - 36, 'Arrow Keys or WASD to move', {
+      fontFamily: GAME.FONT_FAMILY,
+      fontSize: '6px',
+      color: '#a0a0b0',
+    }).setDepth(100);
   }
 
   private createMap(zone: ZoneId) {
-    const tileSize = GAME.TILE_SIZE;
-    const worldW = GAME.WORLD_WIDTH;
-    const worldH = GAME.WORLD_HEIGHT;
+    const sw = this.scale.width;
+    const sh = this.scale.height;
+    const zoneColor = ZONE_COLORS[zone];
 
-    // Build CSV string for tilemap
-    const rows: string[] = [];
-    for (let y = 0; y < worldH; y++) {
-      const row: number[] = [];
-      for (let x = 0; x < worldW; x++) {
-        const onPath = Math.abs(y - Math.floor(worldH / 2)) < 2 && x % 5 !== 0;
-        const onCrossV = Math.abs(x - Math.floor(worldW / 2)) < 2 && y % 7 !== 0;
-        const onCrossH = Math.abs(y - Math.floor(worldH * 0.3)) < 1 && x % 6 !== 0;
-        row.push(onPath || onCrossV || onCrossH ? 1 : 0);
-      }
-      rows.push(row.join(','));
-    }
-    const csvData = rows.join('\n');
+    // --- GRASS AREA ---
+    // Centered rounded-ish grass "island" — dark border all around
+    const margin = 80;
+    const grassX = margin;
+    const grassY = margin;
+    const grassW = sw - margin * 2;
+    const grassH = sh - margin * 2;
+    const cornerRadius = 16;
 
-    // Create tilemap from CSV data (no key - creates from data directly)
-    const map = this.make.tilemap({ data: csvData, tileWidth: tileSize, tileHeight: tileSize });
+    // Outer glow / shadow
+    const shadowGfx = this.add.graphics();
+    shadowGfx.fillStyle(zoneColor.dark, 0.3);
+    shadowGfx.fillRoundedRect(grassX + 4, grassY + 4, grassW, grassH, cornerRadius);
 
-    // Add tilesets (using texture keys generated in TexGenScene)
-    map.addTilesetImage('tile_grass', 'tile_grass', tileSize, tileSize);
-    map.addTilesetImage('tile_path', 'tile_path', tileSize, tileSize);
+    // Main grass fill
+    const grassGfx = this.add.graphics();
+    grassGfx.fillStyle(zoneColor.primary, 1);
+    grassGfx.fillRoundedRect(grassX, grassY, grassW, grassH, cornerRadius);
 
-    // Create blank layer and fill with grass, then draw paths
-    const layer = map.createBlankLayer('world', ['tile_grass', 'tile_path']);
-    if (layer) {
-      layer.fill(0);
-      for (let y = 0; y < worldH; y++) {
-        for (let x = 0; x < worldW; x++) {
-          const tile = parseInt(rows[y].split(',')[x], 10);
-          if (tile === 1) {
-            layer.putTileAt(1, x, y);
-          }
-        }
-      }
+    // Subtle grass texture — sparse dots
+    grassGfx.fillStyle(zoneColor.bright, 0.25);
+    const dots: [number, number][] = [
+      [40, 60], [120, 40], [200, 80], [300, 50], [380, 70],
+      [60, 150], [180, 130], [280, 160], [400, 140],
+      [50, 250], [150, 230], [260, 270], [360, 240],
+      [80, 350], [200, 330], [320, 370], [420, 340],
+    ];
+    for (const [x, y] of dots) {
+      grassGfx.fillRect(grassX + x, grassY + y, 2, 2);
     }
 
-    // Set camera bounds to world size
-    this.cameras.main.setBounds(0, 0, worldW * tileSize, worldH * tileSize);
+    // Grass border
+    grassGfx.lineStyle(3, zoneColor.dark, 1);
+    grassGfx.strokeRoundedRect(grassX, grassY, grassW, grassH, cornerRadius);
+
+    // --- WINDING PATH ---
+    // A single continuous winding dirt path from bottom-left to top-right
+    const pathGfx = this.add.graphics();
+    pathGfx.fillStyle(0x8b7355, 1);
+
+    // Build a smooth winding path using rectangles at angles
+    const pathSegs = [
+      // Bottom-left entry
+      { cx: margin + 60, cy: sh - margin - 60, w: 120, h: 36, angle: -35 },
+      // Middle section winding up
+      { cx: margin + 160, cy: sh - margin - 160, w: 100, h: 36, angle: -55 },
+      { cx: margin + 280, cy: sh - margin - 260, w: 90, h: 36, angle: -65 },
+      { cx: sw / 2, cy: sh / 2 + 20, w: 80, h: 36, angle: -75 },
+      { cx: sw - margin - 260, cy: margin + 200, w: 90, h: 36, angle: -60 },
+      { cx: sw - margin - 120, cy: margin + 120, w: 100, h: 36, angle: -40 },
+    ];
+
+    for (const seg of pathSegs) {
+      pathGfx.fillRoundedRect(seg.cx - seg.w / 2, seg.cy - seg.h / 2, seg.w, seg.h, 8);
+    }
+
+    // Path texture — small speckles
+    pathGfx.fillStyle(0x7a6245, 0.5);
+    for (const seg of pathSegs) {
+      for (let i = 0; i < 15; i++) {
+        const px = seg.cx + (Math.random() - 0.5) * seg.w;
+        const py = seg.cy + (Math.random() - 0.5) * seg.h;
+        pathGfx.fillRect(px, py, 2, 2);
+      }
+    }
+
+    // Path outline
+    pathGfx.lineStyle(2, 0x6a5235, 0.4);
+    for (const seg of pathSegs) {
+      pathGfx.strokeRoundedRect(seg.cx - seg.w / 2, seg.cy - seg.h / 2, seg.w, seg.h, 8);
+    }
+
+    // --- TREES ---
+    // Place trees neatly around the grass perimeter
+    const treePositions: [number, number][] = [
+      // Top row
+      [grassX + 30, grassY + 20],
+      [grassX + grassW * 0.3, grassY + 16],
+      [grassX + grassW * 0.6, grassY + 16],
+      [grassX + grassW - 30, grassY + 20],
+      // Left column
+      [grassX + 16, grassY + grassH * 0.3],
+      [grassX + 16, grassY + grassH * 0.65],
+      // Right column
+      [grassX + grassW - 16, grassY + grassH * 0.35],
+      [grassX + grassW - 16, grassY + grassH * 0.6],
+      // Bottom row
+      [grassX + 40, grassY + grassH - 24],
+      [grassX + grassW * 0.35, grassY + grassH - 20],
+      [grassX + grassW * 0.65, grassY + grassH - 20],
+      [grassX + grassW - 40, grassY + grassH - 24],
+    ];
+
+    for (const [tx, ty] of treePositions) {
+      const tree = this.add.sprite(tx, ty, 'tree');
+      tree.setDepth(5);
+      tree.setTint(zoneColor.primary);
+    }
+
+    // Camera bounds
+    this.cameras.main.setBounds(0, 0, sw, sh);
   }
 
   private createPlayer() {
-    const startX = GAME.WORLD_WIDTH * GAME.TILE_SIZE / 2;
-    const startY = GAME.WORLD_HEIGHT * GAME.TILE_SIZE / 2;
+    const sw = this.scale.width;
+    const sh = this.scale.height;
+
+    // Start in the center of the grass area
+    const startX = sw / 2;
+    const startY = sh / 2 + 20;
 
     this.playerSprite = this.add.sprite(startX, startY, 'player');
     this.playerSprite.setDepth(10);
-    this.cameras.main.startFollow(this.playerSprite, true, 0.1, 0.1);
+    this.cameras.main.startFollow(this.playerSprite, true, 0.08, 0.08);
 
     // Idle bob
     this.tweens.add({
       targets: this.playerSprite,
-      y: startY - 3,
-      duration: 600,
+      y: startY - 4,
+      duration: 700,
       yoyo: true,
       repeat: -1,
       ease: 'Sine.easeInOut',
     });
-  }
-
-  private createHUD() {
-    this.hud = new HUD(this);
-  }
-
-  private createButtons() {
-    const sw = this.scale.width;
-    const sh = this.scale.height;
-    const btnSize = 44;
-    const bottomY = sh - 40;
-
-    // Menu
-    const menuBg = this.add.rectangle(50, bottomY, btnSize, btnSize, SEMANTIC_COLORS.panelBg)
-      .setStrokeStyle(2, SEMANTIC_COLORS.panelBorder).setDepth(100).setInteractive({ useHandCursor: true });
-    this.add.text(50, bottomY, 'M', { fontFamily: GAME.FONT_FAMILY, fontSize: '10px', color: '#f0f0f0' })
-      .setOrigin(0.5).setDepth(101);
-    menuBg.on('pointerdown', () => this.showMenu());
-
-    // Collection
-    const collBg = this.add.rectangle(sw - 90, bottomY, btnSize, btnSize, SEMANTIC_COLORS.panelBg)
-      .setStrokeStyle(2, SEMANTIC_COLORS.panelBorder).setDepth(100).setInteractive({ useHandCursor: true });
-    this.add.text(sw - 90, bottomY, 'C', { fontFamily: GAME.FONT_FAMILY, fontSize: '10px', color: '#f0f0f0' })
-      .setOrigin(0.5).setDepth(101);
-    collBg.on('pointerdown', () => this.scene.launch('CollectionScene'));
-
-    // Leaderboard
-    const lbBg = this.add.rectangle(sw - 40, bottomY, btnSize, btnSize, SEMANTIC_COLORS.panelBg)
-      .setStrokeStyle(2, SEMANTIC_COLORS.panelBorder).setDepth(100).setInteractive({ useHandCursor: true });
-    this.add.text(sw - 40, bottomY, 'L', { fontFamily: GAME.FONT_FAMILY, fontSize: '10px', color: '#f0f0f0' })
-      .setOrigin(0.5).setDepth(101);
-    lbBg.on('pointerdown', () => this.scene.launch('LeaderboardScene'));
   }
 
   private setupInput() {
@@ -155,8 +190,6 @@ export class WorldMapScene extends Phaser.Scene {
     this.handleMovement();
   }
 
-  private encounterCooldown = 0;
-
   private handleMovement() {
     let vx = 0;
     let vy = 0;
@@ -168,26 +201,26 @@ export class WorldMapScene extends Phaser.Scene {
 
     if (vx !== 0 || vy !== 0) {
       const speed = GAME.PLAYER_SPEED / 60;
-      const newX = Phaser.Math.Clamp(
-        this.playerSprite.x + vx * speed,
-        GAME.TILE_SIZE,
-        (GAME.WORLD_WIDTH - 1) * GAME.TILE_SIZE
-      );
-      const newY = Phaser.Math.Clamp(
-        this.playerSprite.y + vy * speed,
-        GAME.TILE_SIZE,
-        (GAME.WORLD_HEIGHT - 1) * GAME.TILE_SIZE
-      );
+      const newX = this.playerSprite.x + vx * speed;
+      const newY = this.playerSprite.y + vy * speed;
 
-      this.playerSprite.x = newX;
-      this.playerSprite.y = newY;
+      this.playerSprite.x = Phaser.Math.Clamp(newX, 32, this.scale.width - 32);
+      this.playerSprite.y = Phaser.Math.Clamp(newY, 32, this.scale.height - 32);
       this.playerSprite.setFlipX(vx < 0);
 
-      // Stop bob while moving
       this.tweens.killTweensOf(this.playerSprite);
-      this.playerSprite.y = newY;
-
       this.checkEncounter();
+    } else {
+      if (!this.tweens.isTweening(this.playerSprite)) {
+        this.tweens.add({
+          targets: this.playerSprite,
+          y: this.playerSprite.y - 4,
+          duration: 700,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
+      }
     }
   }
 
@@ -217,124 +250,5 @@ export class WorldMapScene extends Phaser.Scene {
     this.time.delayedCall(GAME.ANIM_SHORT, () => {
       this.scene.start('BattleScene');
     });
-  }
-
-  private showMenu() {
-    const sw = this.scale.width;
-    const sh = this.scale.height;
-
-    const overlay = this.add.rectangle(sw / 2, sh / 2, sw, sh, 0x000000, 0.7).setDepth(200);
-    const panel = this.add.rectangle(sw / 2, sh / 2, 200, 140, SEMANTIC_COLORS.panelBg)
-      .setStrokeStyle(4, SEMANTIC_COLORS.panelBorder).setDepth(201);
-
-    this.add.text(sw / 2, sh / 2 - 45, 'PAUSED', {
-      fontFamily: GAME.FONT_FAMILY, fontSize: '12px', color: '#f0f0f0',
-    }).setOrigin(0.5).setDepth(202);
-
-    const resumeText = this.add.text(sw / 2, sh / 2, 'RESUME', {
-      fontFamily: GAME.FONT_FAMILY, fontSize: '10px', color: '#f0f0f0',
-    }).setOrigin(0.5).setDepth(202).setInteractive({ useHandCursor: true });
-
-    resumeText.on('pointerdown', () => {
-      overlay.destroy();
-      panel.destroy();
-      resumeText.destroy();
-    });
-  }
-
-  private prefetchQuestions(zone: ZoneId) {
-    MockData.getQuestions(zone, 'easy');
-    MockData.getQuestions(zone, 'medium');
-  }
-}
-
-// ============================================================
-// HUD
-// ============================================================
-class HUD {
-  private scene: Phaser.Scene;
-
-  constructor(scene: Phaser.Scene) {
-    this.scene = scene;
-    this.create();
-  }
-
-  private create() {
-    const sw = this.scene.scale.width;
-    const sc = this.scene;
-
-    const hpBar = sc.add.graphics().setDepth(100);
-    const xpBar = sc.add.graphics().setDepth(100);
-
-    sc.add.text(sw - 16, 16, 'HP', {
-      fontFamily: GAME.FONT_FAMILY, fontSize: '8px', color: '#a0a0b0',
-    }).setOrigin(1, 0).setDepth(100);
-
-    sc.add.text(sw - 16, 52, 'XP', {
-      fontFamily: GAME.FONT_FAMILY, fontSize: '8px', color: '#a0a0b0',
-    }).setOrigin(1, 0).setDepth(100);
-
-    sc.add.text(16, 36, 'LV 1', {
-      fontFamily: GAME.FONT_FAMILY, fontSize: '8px', color: '#f0c040',
-    }).setDepth(100).setName('levelText');
-
-    sc.add.text(sw - 16, 36, `${GameState.player.hp}/${GameState.player.maxHp}`, {
-      fontFamily: GAME.FONT_FAMILY, fontSize: '8px', color: '#f0f0f0',
-    }).setOrigin(1, 0).setDepth(100).setName('hpText');
-
-    sc.add.text(sw - 16, 60, `${GameState.player.xp}`, {
-      fontFamily: GAME.FONT_FAMILY, fontSize: '8px', color: '#f0c040',
-    }).setOrigin(1, 0).setDepth(100).setName('xpText');
-
-    this.drawHpBar(hpBar);
-    this.drawXpBar(xpBar);
-
-    // Update on a timer
-    sc.time.addEvent({
-      delay: 500,
-      loop: true,
-      callback: () => {
-        this.drawHpBar(hpBar);
-        this.drawXpBar(xpBar);
-        const hpTxt = sc.children.getByName('hpText') as Phaser.GameObjects.Text;
-        const xpTxt = sc.children.getByName('xpText') as Phaser.GameObjects.Text;
-        const lvTxt = sc.children.getByName('levelText') as Phaser.GameObjects.Text;
-        if (hpTxt) hpTxt.setText(`${GameState.player.hp}/${GameState.player.maxHp}`);
-        if (xpTxt) xpTxt.setText(`${GameState.player.xp}`);
-        if (lvTxt) lvTxt.setText(`LV ${GameState.player.level}`);
-      },
-    });
-  }
-
-  private drawHpBar(g: Phaser.GameObjects.Graphics) {
-    const sw = this.scene.scale.width;
-    const x = sw - 136;
-    const y = 28;
-    const w = 120;
-    const h = 8;
-    g.clear();
-    g.fillStyle(0x2a2a4e, 1).fillRect(x, y, w, h);
-    const pct = GameState.player.hp / GameState.player.maxHp;
-    const col = pct > 0.5 ? SEMANTIC_COLORS.success : pct > 0.25 ? SEMANTIC_COLORS.warning : SEMANTIC_COLORS.error;
-    g.fillStyle(col, 1).fillRect(x, y, w * pct, h);
-  }
-
-  private drawXpBar(g: Phaser.GameObjects.Graphics) {
-    const sw = this.scene.scale.width;
-    const x = sw - 136;
-    const y = 46;
-    const w = 120;
-    const h = 6;
-    g.clear();
-    g.fillStyle(0x2a2a4e, 1).fillRect(x, y, w, h);
-    const zone = GameState.player.zone;
-    const nextXp = getXpForNextZone(zone);
-    if (nextXp === null) {
-      g.fillStyle(SEMANTIC_COLORS.perfect, 1).fillRect(x, y, w, h);
-    } else {
-      const start = ZONE_THRESHOLDS[zone];
-      const progress = (GameState.player.xp - start) / (nextXp - start);
-      g.fillStyle(ZONE_COLORS[zone].primary, 1).fillRect(x, y, w * Math.min(1, progress), h);
-    }
   }
 }
