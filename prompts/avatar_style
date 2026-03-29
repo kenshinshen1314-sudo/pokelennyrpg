@@ -1,0 +1,20 @@
+create a low-resolution 2d pixel art RPG character sprite based on the person in the provider
+
+important:
+- the source image must be a podcast cover or promotional graphic
+- completely ignore any text, logos, titles, frames, backgrounds, or graphics design elements
+- focus only on the person's face, hair, and body, and physical traits
+
+
+style:
+- classic jrpg-style pixel sprite
+- chunky, clearly visible pixels
+- no smooth gradients, no painterly blending
+- dark pixel outlines
+
+proportions:
+- large head(about 50% of total height)
+- short, stubby legs
+- very short arms with tiny simplified hands
+- compact chibi-style body suitable for a game sprite
+

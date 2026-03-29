@@ -27,7 +27,10 @@ export class LeaderboardScene extends Phaser.Scene {
       fontSize: '12px',
       color: '#f0f0f0',
     }).setOrigin(0.5).setDepth(10).setInteractive({ useHandCursor: true });
-    closeBtn.on('pointerdown', () => this.scene.stop());
+    closeBtn.on('pointerdown', () => {
+      this.scene.stop();
+      this.scene.resume('WorldMapScene');
+    });
 
     // Leaderboard rows
     const entries = MockData.getLeaderboard();

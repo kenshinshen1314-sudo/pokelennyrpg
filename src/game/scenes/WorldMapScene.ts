@@ -1,253 +1,340 @@
 import Phaser from 'phaser';
-import {
-  GAME,
-  ZONE_COLORS,
-  ZoneId,
-  getZoneByXp,
-} from '../utils/Constants';
 import { GameState } from '../Game';
 import { MockData } from './MockData';
 
 export class WorldMapScene extends Phaser.Scene {
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
   private wasd!: { W: Phaser.Input.Keyboard.Key; A: Phaser.Input.Keyboard.Key; S: Phaser.Input.Keyboard.Key; D: Phaser.Input.Keyboard.Key };
-  private playerSprite!: Phaser.GameObjects.Sprite;
-  private encounterCooldown = 0;
+  private player!: { sprite: Phaser.GameObjects.Sprite; tileX: number; tileY: number; direction: string };
+  private map!: Phaser.Tilemaps.Tilemap;
+  private worldLayer!: Phaser.Tilemaps.TilemapLayer;
+  private belowLayer!: Phaser.Tilemaps.TilemapLayer | null;
+  private aboveLayer!: Phaser.Tilemaps.TilemapLayer | null;
+  private npcs: any[] = [];
+  private nearestNPC: any = null;
+  private moveDelay = 200;
+  private lastMoveTime = 0;
+  private battleActive = false;
+  private playerName = 'Player';
 
   constructor() {
     super({ key: 'WorldMapScene' });
   }
 
-  create() {
-    this.cameras.main.setBackgroundColor('#0a0a0f');
+  preload() {
+    // Load tilemap and tileset
+    this.load.image('tiles', '/assets/tuxmon-sample-32px-extruded.png');
+    this.load.tilemapTiledJSON('large-map', '/assets/pokelenny-large-map.json');
 
-    const zone = getZoneByXp(GameState.player.xp);
-    GameState.player.zone = zone;
-    const zoneColor = ZONE_COLORS[zone];
-
-    this.createMap(zone);
-    this.createPlayer();
-    this.setupInput();
-
-    // Zone name badge (top left, inside grass)
-    this.add.text(28, 20, zoneColor.name.toUpperCase(), {
-      fontFamily: GAME.FONT_FAMILY,
-      fontSize: '8px',
-      color: zoneColor.text,
-    }).setDepth(100);
-
-    // Control hint (bottom left, inside grass)
-    this.add.text(28, this.scale.height - 36, 'Arrow Keys or WASD to move', {
-      fontFamily: GAME.FONT_FAMILY,
-      fontSize: '6px',
-      color: '#a0a0b0',
-    }).setDepth(100);
+    // Load player sprites
+    this.load.image('main-front', '/assets/main-front.png');
+    this.load.image('main-back', '/assets/main-back.png');
+    this.load.image('main-left', '/assets/main-left.png');
+    this.load.image('main-right', '/assets/main-right.png');
   }
 
-  private createMap(zone: ZoneId) {
-    const sw = this.scale.width;
-    const sh = this.scale.height;
-    const zoneColor = ZONE_COLORS[zone];
+  create() {
+    // Create the tilemap
+    this.map = this.make.tilemap({ key: 'large-map' });
+    const tileset = this.map.addTilesetImage('tuxmon-sample-32px-extruded', 'tiles');
 
-    // --- GRASS AREA ---
-    // Centered rounded-ish grass "island" — dark border all around
-    const margin = 80;
-    const grassX = margin;
-    const grassY = margin;
-    const grassW = sw - margin * 2;
-    const grassH = sh - margin * 2;
-    const cornerRadius = 16;
-
-    // Outer glow / shadow
-    const shadowGfx = this.add.graphics();
-    shadowGfx.fillStyle(zoneColor.dark, 0.3);
-    shadowGfx.fillRoundedRect(grassX + 4, grassY + 4, grassW, grassH, cornerRadius);
-
-    // Main grass fill
-    const grassGfx = this.add.graphics();
-    grassGfx.fillStyle(zoneColor.primary, 1);
-    grassGfx.fillRoundedRect(grassX, grassY, grassW, grassH, cornerRadius);
-
-    // Subtle grass texture — sparse dots
-    grassGfx.fillStyle(zoneColor.bright, 0.25);
-    const dots: [number, number][] = [
-      [40, 60], [120, 40], [200, 80], [300, 50], [380, 70],
-      [60, 150], [180, 130], [280, 160], [400, 140],
-      [50, 250], [150, 230], [260, 270], [360, 240],
-      [80, 350], [200, 330], [320, 370], [420, 340],
-    ];
-    for (const [x, y] of dots) {
-      grassGfx.fillRect(grassX + x, grassY + y, 2, 2);
+    if (!tileset) {
+      console.error('Failed to load tileset');
+      return;
     }
 
-    // Grass border
-    grassGfx.lineStyle(3, zoneColor.dark, 1);
-    grassGfx.strokeRoundedRect(grassX, grassY, grassW, grassH, cornerRadius);
+    // Create layers (matching the original layer names)
+    this.belowLayer = this.map.createLayer('Below Player', tileset);
+    this.worldLayer = this.map.createLayer('World', tileset)!;
+    this.aboveLayer = this.map.createLayer('Above Player', tileset);
 
-    // --- WINDING PATH ---
-    // A single continuous winding dirt path from bottom-left to top-right
-    const pathGfx = this.add.graphics();
-    pathGfx.fillStyle(0x8b7355, 1);
+    // Set collision on World layer
+    this.worldLayer.setCollisionByProperty({ collides: true });
 
-    // Build a smooth winding path using rectangles at angles
-    const pathSegs = [
-      // Bottom-left entry
-      { cx: margin + 60, cy: sh - margin - 60, w: 120, h: 36, angle: -35 },
-      // Middle section winding up
-      { cx: margin + 160, cy: sh - margin - 160, w: 100, h: 36, angle: -55 },
-      { cx: margin + 280, cy: sh - margin - 260, w: 90, h: 36, angle: -65 },
-      { cx: sw / 2, cy: sh / 2 + 20, w: 80, h: 36, angle: -75 },
-      { cx: sw - margin - 260, cy: margin + 200, w: 90, h: 36, angle: -60 },
-      { cx: sw - margin - 120, cy: margin + 120, w: 100, h: 36, angle: -40 },
-    ];
-
-    for (const seg of pathSegs) {
-      pathGfx.fillRoundedRect(seg.cx - seg.w / 2, seg.cy - seg.h / 2, seg.w, seg.h, 8);
+    // Set layer depths
+    if (this.aboveLayer) {
+      this.aboveLayer.setDepth(10);
     }
 
-    // Path texture — small speckles
-    pathGfx.fillStyle(0x7a6245, 0.5);
-    for (const seg of pathSegs) {
-      for (let i = 0; i < 15; i++) {
-        const px = seg.cx + (Math.random() - 0.5) * seg.w;
-        const py = seg.cy + (Math.random() - 0.5) * seg.h;
-        pathGfx.fillRect(px, py, 2, 2);
-      }
-    }
+    // Initialize player position
+    this.player = {
+      sprite: null as any,
+      tileX: 6,
+      tileY: 4,
+      direction: 'down'
+    };
 
-    // Path outline
-    pathGfx.lineStyle(2, 0x6a5235, 0.4);
-    for (const seg of pathSegs) {
-      pathGfx.strokeRoundedRect(seg.cx - seg.w / 2, seg.cy - seg.h / 2, seg.w, seg.h, 8);
-    }
+    // Create player
+    this.createPlayer();
 
-    // --- TREES ---
-    // Place trees neatly around the grass perimeter
-    const treePositions: [number, number][] = [
-      // Top row
-      [grassX + 30, grassY + 20],
-      [grassX + grassW * 0.3, grassY + 16],
-      [grassX + grassW * 0.6, grassY + 16],
-      [grassX + grassW - 30, grassY + 20],
-      // Left column
-      [grassX + 16, grassY + grassH * 0.3],
-      [grassX + 16, grassY + grassH * 0.65],
-      // Right column
-      [grassX + grassW - 16, grassY + grassH * 0.35],
-      [grassX + grassW - 16, grassY + grassH * 0.6],
-      // Bottom row
-      [grassX + 40, grassY + grassH - 24],
-      [grassX + grassW * 0.35, grassY + grassH - 20],
-      [grassX + grassW * 0.65, grassY + grassH - 20],
-      [grassX + grassW - 40, grassY + grassH - 24],
-    ];
+    // Create NPCs
+    this.createNPCs();
 
-    for (const [tx, ty] of treePositions) {
-      const tree = this.add.sprite(tx, ty, 'tree');
-      tree.setDepth(5);
-      tree.setTint(zoneColor.primary);
-    }
+    // Set up camera
+    this.cameras.main.setBounds(0, 0, this.map.widthInPixels, this.map.heightInPixels);
+    this.cameras.main.startFollow(this.player.sprite, true, 0.09, 0.09);
+    this.cameras.main.setZoom(1.2);
 
-    // Camera bounds
-    this.cameras.main.setBounds(0, 0, sw, sh);
+    // Create minimap
+    this.createMinimap();
+
+    // Set up controls
+    this.cursors = this.input.keyboard!.createCursorKeys();
+    this.wasd = {
+      W: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.W),
+      A: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.A),
+      S: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.S),
+      D: this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.D),
+    };
+
+    // Open collection on C
+    this.input.keyboard!.on('keydown-C', () => {
+      (window as any).showCollection?.();
+    });
+
+    console.log('[WorldMapScene] Created with Tiled map:', this.map.width, 'x', this.map.height);
   }
 
   private createPlayer() {
-    const sw = this.scale.width;
-    const sh = this.scale.height;
+    const px = this.player.tileX * 32 + 16;
+    const py = this.player.tileY * 32 + 16;
 
-    // Start in the center of the grass area
-    const startX = sw / 2;
-    const startY = sh / 2 + 20;
+    this.player.sprite = this.add.sprite(px, py, 'main-front');
+    this.player.sprite.setScale(0.15);
+    this.player.sprite.setDepth(5);
+  }
 
-    this.playerSprite = this.add.sprite(startX, startY, 'player');
-    this.playerSprite.setDepth(10);
-    this.cameras.main.startFollow(this.playerSprite, true, 0.08, 0.08);
-
-    // Idle bob
-    this.tweens.add({
-      targets: this.playerSprite,
-      y: startY - 4,
-      duration: 700,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.easeInOut',
+  private createNPCs() {
+    // Clear existing NPCs
+    this.npcs.forEach(npc => {
+      if (npc.sprite) npc.sprite.destroy();
     });
+    this.npcs = [];
+
+    // Spawn 4 NPCs at random valid positions
+    const spawnableTiles = this.getSpawnableTiles();
+    const zone = GameState.player.zone;
+
+    for (let i = 0; i < 4; i++) {
+      if (spawnableTiles.length === 0) break;
+
+      const idx = Phaser.Math.Between(0, spawnableTiles.length - 1);
+      const pos = spawnableTiles.splice(idx, 1)[0];
+      const opp = MockData.getRandomOpponent(zone);
+      if (!opp) continue;
+
+      const npc = {
+        id: `npc-${i}`,
+        name: opp.name,
+        tileX: pos.x,
+        tileY: pos.y,
+        sprite: this.add.sprite(pos.x * 32 + 16, pos.y * 32 + 16, 'opponent'),
+        challenged: false,
+        defeated: false
+      };
+      npc.sprite.setScale(0.8);
+      npc.sprite.setDepth(5);
+      this.npcs.push(npc);
+    }
   }
 
-  private setupInput() {
-    if (!this.input.keyboard) return;
-    this.cursors = this.input.keyboard.createCursorKeys();
-    this.wasd = {
-      W: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.W),
-      A: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.A),
-      S: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.S),
-      D: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.D),
-    };
-  }
+  private getSpawnableTiles(): { x: number; y: number }[] {
+    const tiles: { x: number; y: number }[] = [];
+    const mapWidth = this.map.width;
+    const mapHeight = this.map.height;
 
-  update() {
-    this.handleMovement();
-  }
-
-  private handleMovement() {
-    let vx = 0;
-    let vy = 0;
-
-    if (this.cursors.left.isDown || this.wasd.A.isDown) vx = -1;
-    else if (this.cursors.right.isDown || this.wasd.D.isDown) vx = 1;
-    if (this.cursors.up.isDown || this.wasd.W.isDown) vy = -1;
-    else if (this.cursors.down.isDown || this.wasd.S.isDown) vy = 1;
-
-    if (vx !== 0 || vy !== 0) {
-      const speed = GAME.PLAYER_SPEED / 60;
-      const newX = this.playerSprite.x + vx * speed;
-      const newY = this.playerSprite.y + vy * speed;
-
-      this.playerSprite.x = Phaser.Math.Clamp(newX, 32, this.scale.width - 32);
-      this.playerSprite.y = Phaser.Math.Clamp(newY, 32, this.scale.height - 32);
-      this.playerSprite.setFlipX(vx < 0);
-
-      this.tweens.killTweensOf(this.playerSprite);
-      this.checkEncounter();
-    } else {
-      if (!this.tweens.isTweening(this.playerSprite)) {
-        this.tweens.add({
-          targets: this.playerSprite,
-          y: this.playerSprite.y - 4,
-          duration: 700,
-          yoyo: true,
-          repeat: -1,
-          ease: 'Sine.easeInOut',
-        });
+    for (let y = 4; y < mapHeight - 4; y++) {
+      for (let x = 4; x < mapWidth - 4; x++) {
+        if (this.isSpawnableTile(x, y)) {
+          tiles.push({ x, y });
+        }
       }
     }
+    return tiles;
   }
 
-  private checkEncounter() {
-    if (this.encounterCooldown > 0) { this.encounterCooldown--; return; }
-    if (Math.random() < GAME.ENCOUNTER_RATE) {
-      this.encounterCooldown = 10;
-      this.triggerBattle();
+  private isSpawnableTile(x: number, y: number): boolean {
+    const surfaceLayer = this.belowLayer || this.worldLayer;
+    if (!surfaceLayer) return false;
+
+    const surfaceTile = surfaceLayer.getTileAt(x, y);
+    if (!surfaceTile) return false;
+
+    const worldTile = this.worldLayer.getTileAt(x, y);
+    if (worldTile && worldTile.collides) return false;
+
+    if (this.aboveLayer) {
+      const aboveTile = this.aboveLayer.getTileAt(x, y);
+      if (aboveTile) return false;
+    }
+
+    // Check distance from player
+    const dist = Math.abs(x - this.player.tileX) + Math.abs(y - this.player.tileY);
+    if (dist < 3) return false;
+
+    return true;
+  }
+
+  private createMinimap() {
+    const minimapSize = 200;
+    const minimapPadding = 10;
+    const minimapX = this.scale.width - minimapSize - minimapPadding;
+    const minimapY = this.scale.height - minimapSize - minimapPadding;
+
+    const minimap = this.cameras.add(minimapX, minimapY, minimapSize, minimapSize)
+      .setZoom(0.15)
+      .setName('minimap')
+      .setBackgroundColor(0x002b36)
+      .setBounds(0, 0, this.map.widthInPixels, this.map.heightInPixels);
+
+    minimap.startFollow(this.player.sprite, false, 0.1, 0.1);
+
+    // Minimap border
+    const border = this.add.graphics();
+    border.lineStyle(4, 0xFFD700, 1);
+    border.strokeRect(minimapX - 2, minimapY - 2, minimapSize + 4, minimapSize + 4);
+    border.setScrollFactor(0);
+    border.setDepth(1000);
+
+    // Minimap label
+    this.add.text(minimapX + 5, minimapY + 5, 'MAP', {
+      fontSize: '10px',
+      fontFamily: 'Press Start 2P, monospace',
+      color: '#FFD700',
+      backgroundColor: '#000000',
+      padding: { x: 4, y: 2 }
+    }).setScrollFactor(0).setDepth(1001);
+  }
+
+  update(time: number) {
+    if (this.battleActive) return;
+    if (time - this.lastMoveTime < this.moveDelay) return;
+
+    let dx = 0;
+    let dy = 0;
+
+    if (this.cursors.up.isDown || this.wasd.W.isDown) dy = -1;
+    else if (this.cursors.down.isDown || this.wasd.S.isDown) dy = 1;
+    else if (this.cursors.left.isDown || this.wasd.A.isDown) dx = -1;
+    else if (this.cursors.right.isDown || this.wasd.D.isDown) dx = 1;
+
+    if (dx !== 0 || dy !== 0) {
+      this.movePlayer(dx, dy);
+      this.lastMoveTime = time;
+    }
+
+    this.updateInteractionPrompt();
+  }
+
+  private movePlayer(dx: number, dy: number) {
+    const newX = this.player.tileX + dx;
+    const newY = this.player.tileY + dy;
+
+    if (this.isWalkable(newX, newY)) {
+      this.player.tileX = newX;
+      this.player.tileY = newY;
+
+      // Update sprite direction
+      if (dy < 0) {
+        this.player.direction = 'up';
+        this.player.sprite.setTexture('main-back');
+      } else if (dy > 0) {
+        this.player.direction = 'down';
+        this.player.sprite.setTexture('main-front');
+      } else if (dx < 0) {
+        this.player.direction = 'left';
+        this.player.sprite.setTexture('main-right');
+      } else if (dx > 0) {
+        this.player.direction = 'right';
+        this.player.sprite.setTexture('main-left');
+      }
+
+      // Animate movement
+      this.tweens.add({
+        targets: this.player.sprite,
+        x: newX * 32 + 16,
+        y: newY * 32 + 16,
+        duration: this.moveDelay - 50,
+        ease: 'Linear'
+      });
     }
   }
 
-  private triggerBattle() {
+  private isWalkable(x: number, y: number): boolean {
+    if (x < 0 || y < 0 || x >= this.map.width || y >= this.map.height) {
+      return false;
+    }
+
+    // Check for NPCs
+    if (this.npcs.some(npc => npc.tileX === x && npc.tileY === y && !npc.defeated)) {
+      return false;
+    }
+
+    const tile = this.worldLayer.getTileAt(x, y);
+    return !tile || !tile.collides;
+  }
+
+  private updateInteractionPrompt() {
+    const interactionRange = 2;
+    let nearestNPC: any = null;
+    let nearestDistance = Infinity;
+
+    this.npcs.forEach(npc => {
+      if (!npc.challenged && !npc.defeated) {
+        const dx = Math.abs(npc.tileX - this.player.tileX);
+        const dy = Math.abs(npc.tileY - this.player.tileY);
+        const distance = dx + dy;
+
+        if (distance <= interactionRange && distance < nearestDistance) {
+          nearestNPC = npc;
+          nearestDistance = distance;
+        }
+      }
+    });
+
+    if (nearestNPC && (!this.nearestNPC || this.nearestNPC.id !== nearestNPC.id)) {
+      this.nearestNPC = nearestNPC;
+      console.log('Found NPC:', nearestNPC.name);
+
+      // Auto-trigger battle when adjacent
+      if (nearestDistance <= 1) {
+        this.startBattle(nearestNPC);
+      }
+    } else if (!nearestNPC && this.nearestNPC) {
+      this.nearestNPC = null;
+    }
+  }
+
+  private startBattle(npc: any) {
+    if (this.battleActive) return;
+    this.battleActive = true;
+    npc.challenged = true;
+
     const zone = GameState.player.zone;
-    const opponent = MockData.getRandomOpponent(zone);
-    if (!opponent) return;
-
-    GameState.player.hp = GameState.player.maxHp;
     const questions = MockData.getQuestions(zone, 'easy');
-    if (questions.length === 0) return;
+    if (questions.length === 0) {
+      this.battleActive = false;
+      return;
+    }
 
-    GameState.opponent = opponent;
+    // Create proper OpponentData object
+    GameState.player.hp = GameState.player.maxHp;
+    GameState.opponent = {
+      id: npc.id,
+      name: npc.name,
+      type: 'guest',
+      articleId: null,
+      pixelArtUrl: null,
+      zone: zone,
+      hp: 100,
+      maxHp: 100
+    };
     GameState.questions = questions;
     GameState.currentQuestionIndex = 0;
     GameState.correctCount = 0;
 
-    this.cameras.main.fade(GAME.ANIM_SHORT, 0, 0, 0);
-    this.time.delayedCall(GAME.ANIM_SHORT, () => {
+    this.cameras.main.fade(300, 0, 0, 0);
+    this.time.delayedCall(300, () => {
       this.scene.start('BattleScene');
     });
   }

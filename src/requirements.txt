@@ -1,0 +1,2 @@
+# LennyRPG 题目生成程序依赖
+openai>=1.0.0

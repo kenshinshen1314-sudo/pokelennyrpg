@@ -32,7 +32,10 @@ export class CollectionScene extends Phaser.Scene {
       color: '#f0f0f0',
     }).setOrigin(0.5).setDepth(10).setInteractive({ useHandCursor: true });
 
-    closeBtn.on('pointerdown', () => this.scene.stop());
+    closeBtn.on('pointerdown', () => {
+      this.scene.stop();
+      this.scene.resume('WorldMapScene');
+    });
 
     // Zone filter tabs
     this.createZoneTabs(sw, sh);
