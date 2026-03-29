@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { GameState, Question } from '../Game';
 import guestDataManager from '../GuestData';
 import { getStageOpponents } from '../StageConfig';
+import { EventBus } from '../EventBus';
 import {
   WORLD_CONFIGS,
   getWorldConfig,
@@ -20,6 +21,7 @@ interface NPC {
   defeated: boolean;
   episode?: string;
   difficulty?: string;
+  guestData?: any; // Full guest object for Vue dialog
 }
 
 interface WorldSceneData {
@@ -55,6 +57,7 @@ export class WorldMapScene extends Phaser.Scene {
   private isTransitioning = false;
   private segmentHeight = 40;
   private segmentWidth = 80;
+  private _lastDebugTime = 0;
 
   constructor() {
     super({ key: 'WorldMapScene' });
@@ -121,6 +124,9 @@ export class WorldMapScene extends Phaser.Scene {
     if (questionsData) {
       guestDataManager.loadQuestionsData(questionsData);
       guestDataManager.selectAllGuestsForFixedStages();
+      // Emit event so Vue components know guests are loaded
+      EventBus.emit('guests-loaded');
+      console.log('Guests loaded, emitting guests-loaded event');
     } else {
       console.error('Failed to load questions data');
     }
@@ -169,6 +175,30 @@ export class WorldMapScene extends Phaser.Scene {
     // Open collection on C
     this.input.keyboard!.on('keydown-C', () => {
       (window as any).showCollection?.();
+    });
+
+    // Handle interaction on SPACE
+    this.input.keyboard!.on('keydown-SPACE', () => {
+      this.handleInteraction();
+    });
+
+    // Listen for battle-ended event from Vue layer
+    this.game.events.on('battle-ended', () => {
+      this.battleActive = false;
+      // Reset challenged status so player can encounter same NPC again
+      const previousNPC = this.nearestNPC;
+      this.nearestNPC = null;
+      if (previousNPC) {
+        previousNPC.challenged = false;
+      }
+      console.log('[WorldMapScene] Battle ended, input re-enabled');
+    });
+
+    // Listen for battle-rejected event (player walked away)
+    this.game.events.on('battle-rejected', () => {
+      console.log('[WorldMapScene] Battle rejected, clearing nearest NPC');
+      this.nearestNPC = null;
+      this.battleActive = false;
     });
 
     console.log('[WorldMapScene] Created:', {
@@ -224,6 +254,7 @@ export class WorldMapScene extends Phaser.Scene {
     const py = this.player.tileY * 32 + 16;
 
     this.player.sprite = this.add.sprite(px, py, 'main-front');
+    // 原版设置
     this.player.sprite.setScale(0.15);
     this.player.sprite.setDepth(5);
   }
@@ -299,6 +330,9 @@ export class WorldMapScene extends Phaser.Scene {
     // Calculate segment bounds
     const segmentStartY = this.currentSegment * this.segmentHeight;
     const segmentEndY = segmentStartY + this.segmentHeight - 1;
+
+    console.log(`Segment: ${this.currentSegment}, bounds: y=${segmentStartY}-${segmentEndY}`);
+    console.log(`Player position: (${this.player.tileX}, ${this.player.tileY})`);
     const minSpacing = 4;
     const maxAttempts = 2000;
 
@@ -336,20 +370,21 @@ export class WorldMapScene extends Phaser.Scene {
         challenged: false,
         defeated: false,
         episode: guest.episode || guest.name,
-        difficulty: guest.difficulty || 'Medium'
+        difficulty: guest.difficulty || 'Medium',
+        guestData: guest // Store full guest reference for Vue dialog
       };
 
       let sprite: Phaser.GameObjects.Sprite | Phaser.GameObjects.Rectangle;
 
       if (this.textures.exists(avatarKey)) {
         sprite = this.add.sprite(x * 32 + 16, y * 32 + 16, avatarKey);
-        sprite.setDisplaySize(48, 48);
+        sprite.setDisplaySize(72, 72);
       } else {
         console.warn(`Avatar not found for ${guest.name}, using fallback`);
         const colors = [0xFF69B4, 0x87CEEB, 0x98D982, 0xFFD700, 0xFF6B6B, 0x9B59B6];
         sprite = this.add.rectangle(
           x * 32 + 16, y * 32 + 16,
-          32, 32,
+          72, 72,
           colors[npcCount % colors.length]
         );
         sprite.setStrokeStyle(2, 0x000000);
@@ -410,6 +445,9 @@ export class WorldMapScene extends Phaser.Scene {
     }
 
     console.log(`✓ Placed ${npcCount}/${guestsToSpawn.length} NPCs`);
+
+    // Debug: list all placed NPCs
+    console.log('Placed NPCs:', this.npcs.map(n => `${n.name} at (${n.tileX}, ${n.tileY})`));
   }
 
   private clearAllNPCs() {
@@ -432,14 +470,6 @@ export class WorldMapScene extends Phaser.Scene {
     if (this.aboveLayer) {
       const aboveTile = this.aboveLayer.getTileAt(x, y);
       if (aboveTile) return false;
-    }
-
-    // Check allowed tile IDs if configured
-    if (this.worldConfig.spawnableTileIds && this.worldConfig.spawnableTileIds.length > 0) {
-      const tileGid = surfaceTile.index + 1;
-      if (!this.worldConfig.spawnableTileIds.includes(tileGid)) {
-        return false;
-      }
     }
 
     return true;
@@ -492,7 +522,11 @@ export class WorldMapScene extends Phaser.Scene {
 
   update(time: number) {
     if (this.battleActive || this.isTransitioning) return;
-    if (time - this.lastMoveTime < this.moveDelay) return;
+    if (time - this.lastMoveTime < this.moveDelay) {
+      // Still call updateInteractionPrompt even during movement delay
+      this.updateInteractionPrompt();
+      return;
+    }
 
     let dx = 0;
     let dy = 0;
@@ -696,14 +730,30 @@ export class WorldMapScene extends Phaser.Scene {
 
     if (foundNPC && (!this.nearestNPC || this.nearestNPC.id !== foundNPC.id)) {
       this.nearestNPC = foundNPC;
-      console.log('Found NPC:', foundNPC.name);
-
-      // Auto-trigger battle when adjacent
-      if (foundDistance <= 1) {
-        this.startBattle(foundNPC);
-      }
+      console.log('Found NPC:', foundNPC.name, 'distance:', foundDistance);
+      this.showEncounterDialog(foundNPC);
     } else if (!foundNPC && this.nearestNPC) {
+      this.hideEncounterDialog();
       this.nearestNPC = null;
+    }
+  }
+
+  private showEncounterDialog(npc: NPC) {
+    this.hideEncounterDialog();
+
+    // Emit Vue EventBus event so EncounterDialog.vue shows
+    EventBus.emit('show-encounter-dialog', npc.guestData || { id: npc.id, name: npc.name });
+  }
+
+  private hideEncounterDialog() {
+    // Emit Vue EventBus event so EncounterDialog.vue hides
+    EventBus.emit('hide-encounter-dialog');
+  }
+
+  private handleInteraction() {
+    if (this.nearestNPC) {
+      console.log('>>> STARTING BATTLE with:', this.nearestNPC.name);
+      this.startBattle(this.nearestNPC);
     }
   }
 
@@ -712,40 +762,15 @@ export class WorldMapScene extends Phaser.Scene {
     this.battleActive = true;
     npc.challenged = true;
 
-    // Get questions for this guest
-    const guestQuestions = guestDataManager.getRandomQuestions(npc.id, 5);
-    if (guestQuestions.length === 0) {
-      console.error(`No questions found for guest ${npc.name}`);
-      this.battleActive = false;
-      return;
-    }
-
-    // Convert GuestData.Question to Game.Question format
-    const questions: Question[] = guestQuestions.map(gq => {
-      // Find the correct answer index
-      const correctIndex = gq.choices.indexOf(gq.answer);
-      return {
-        q: gq.question,
-        options: [gq.choices[0], gq.choices[1], gq.choices[2], gq.choices[3]] as [string, string, string, string],
-        correct: correctIndex >= 0 ? correctIndex : 0
-      };
+    // Hide encounter dialog and emit battle start event
+    // The Vue BattleScreen will handle the battle UI
+    EventBus.emit('hide-encounter-dialog');
+    EventBus.emit('start-battle', {
+      guestId: npc.id,
+      guestName: npc.name
     });
 
-    // Update game state
-    GameState.player.hp = GameState.player.maxHp;
-    GameState.opponent = {
-      id: npc.id,
-      name: npc.name,
-      type: 'guest' as const,
-      articleId: null,
-      pixelArtUrl: null,
-      zone: GameState.player.zone,
-      hp: 100,
-      maxHp: 100
-    };
-    GameState.questions = questions;
-    GameState.currentQuestionIndex = 0;
-    GameState.correctCount = 0;
+    console.log('>>> BATTLE STARTED with:', npc.name);
 
     // Check if this was the last guest in this segment
     const defeatedCount = this.npcs.filter(n => n.challenged).length;
@@ -756,10 +781,5 @@ export class WorldMapScene extends Phaser.Scene {
         console.log(`✓ Tier ${this.currentLevel} complete! Unlocked up to Tier ${this.unlockedLevel}`);
       }
     }
-
-    this.cameras.main.fade(300, 0, 0, 0);
-    this.time.delayedCall(300, () => {
-      this.scene.start('BattleScene');
-    });
   }
 }

@@ -5,10 +5,11 @@ import { CollectionScene } from './scenes/CollectionScene';
 import { LeaderboardScene } from './scenes/LeaderboardScene';
 
 export class Game extends Phaser.Game {
-  constructor() {
+  constructor(parent?: string) {
+    const parentId = (window as any).__gameContainerParent || parent || 'game-container';
     const config: Phaser.Types.Core.GameConfig = {
       type: Phaser.AUTO,
-      parent: 'game-container',
+      parent: parentId,
       backgroundColor: '#0a0a0f',
       scale: {
         mode: Phaser.Scale.FIT,
@@ -29,6 +30,9 @@ export class Game extends Phaser.Game {
     };
 
     super(config);
+
+    // Store game instance globally for event communication (after super())
+    (window as any).__game = this;
 
     // Register scenes
     this.scene.add('WorldMapScene', WorldMapScene, false);
