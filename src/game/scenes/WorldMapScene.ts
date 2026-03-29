@@ -17,6 +17,7 @@ interface NPC {
   tileY: number;
   direction: string;
   sprite: Phaser.GameObjects.Sprite | Phaser.GameObjects.Rectangle;
+  nameText: Phaser.GameObjects.Text | null;
   challenged: boolean;
   defeated: boolean;
   episode?: string;
@@ -36,7 +37,7 @@ interface WorldSceneData {
 export class WorldMapScene extends Phaser.Scene {
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
   private wasd!: { W: Phaser.Input.Keyboard.Key; A: Phaser.Input.Keyboard.Key; S: Phaser.Input.Keyboard.Key; D: Phaser.Input.Keyboard.Key };
-  private player!: { sprite: Phaser.GameObjects.Sprite; tileX: number; tileY: number; direction: string };
+  private player!: { sprite: Phaser.GameObjects.Sprite; tileX: number; tileY: number; direction: string; nameText: Phaser.GameObjects.Text };
   private map!: Phaser.Tilemaps.Tilemap;
   private worldLayer!: Phaser.Tilemaps.TilemapLayer;
   private belowLayer!: Phaser.Tilemaps.TilemapLayer | null;
@@ -89,7 +90,8 @@ export class WorldMapScene extends Phaser.Scene {
         sprite: null as any,
         tileX: data.spawnX,
         tileY: data.spawnY ?? 4,
-        direction: 'down'
+        direction: 'down',
+        nameText: null as any
       };
     }
 
@@ -137,7 +139,8 @@ export class WorldMapScene extends Phaser.Scene {
         sprite: null as any,
         tileX: 6,
         tileY: 4,
-        direction: 'down'
+        direction: 'down',
+        nameText: null as any
       };
     }
 
@@ -257,6 +260,19 @@ export class WorldMapScene extends Phaser.Scene {
     // 原版设置
     this.player.sprite.setScale(0.15);
     this.player.sprite.setDepth(5);
+
+    // Player name label above sprite (moved higher to not block avatar)
+    this.player.nameText = this.add.text(px, py - 37, this.playerName, {
+      fontSize: '10px',
+      fontFamily: 'Press Start 2P, monospace',
+      color: '#FFD700',
+      stroke: '#000000',
+      strokeThickness: 2,
+      backgroundColor: '#000000aa',
+      padding: { x: 4, y: 2 }
+    });
+    this.player.nameText.setOrigin(0.5);
+    this.player.nameText.setDepth(6);
   }
 
   private createNPCs() {
@@ -367,6 +383,7 @@ export class WorldMapScene extends Phaser.Scene {
         tileY: y,
         direction: ['down', 'up', 'left', 'right'][Math.floor(Math.random() * 4)],
         sprite: null as any,
+        nameText: null,
         challenged: false,
         defeated: false,
         episode: guest.episode || guest.name,
@@ -390,6 +407,19 @@ export class WorldMapScene extends Phaser.Scene {
         sprite.setStrokeStyle(2, 0x000000);
       }
       sprite.setDepth(5);
+
+      // Add name label above NPC
+      npc.nameText = this.add.text(x * 32 + 16, y * 32 + 16 - 37, guest.name, {
+        fontSize: '10px',
+        fontFamily: 'Press Start 2P, monospace',
+        color: '#FFFFFF',
+        stroke: '#000000',
+        strokeThickness: 2,
+        backgroundColor: '#000000aa',
+        padding: { x: 4, y: 2 }
+      });
+      npc.nameText.setOrigin(0.5);
+      npc.nameText.setDepth(6);
 
       npc.sprite = sprite;
       this.npcs.push(npc);
@@ -453,6 +483,7 @@ export class WorldMapScene extends Phaser.Scene {
   private clearAllNPCs() {
     this.npcs.forEach(npc => {
       if (npc.sprite) npc.sprite.destroy();
+      if (npc.nameText) npc.nameText.destroy();
     });
     this.npcs = [];
   }
@@ -588,6 +619,15 @@ export class WorldMapScene extends Phaser.Scene {
         targets: this.player.sprite,
         x: newX * 32 + 16,
         y: newY * 32 + 16,
+        duration: this.moveDelay - 40,
+        ease: 'Linear'
+      });
+
+      // Also animate name text (higher offset to not block avatar)
+      this.tweens.add({
+        targets: this.player.nameText,
+        x: newX * 32 + 16,
+        y: newY * 32 + 16 - 37,
         duration: this.moveDelay - 40,
         ease: 'Linear'
       });

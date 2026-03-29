@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { MainMenuScene } from './scenes/MainMenuScene';
 import { WorldMapScene } from './scenes/WorldMapScene';
 import { BattleScene } from './scenes/BattleScene';
 import { CollectionScene } from './scenes/CollectionScene';
@@ -35,6 +36,7 @@ export class Game extends Phaser.Game {
     (window as any).__game = this;
 
     // Register scenes
+    this.scene.add('MainMenuScene', MainMenuScene, false);
     this.scene.add('WorldMapScene', WorldMapScene, false);
     this.scene.add('BattleScene', BattleScene, false);
     this.scene.add('CollectionScene', CollectionScene, false);
@@ -141,7 +143,7 @@ export class Game extends Phaser.Game {
         g.generateTexture('panel', 200, 100);
         g.destroy();
         this.scene.stop();
-        this.scene.start('WorldMapScene');
+        this.scene.start('MainMenuScene');
       }
     }
     this.scene.add('__TexGen', TexGenScene, true);
