@@ -13,6 +13,10 @@ from pathlib import Path
 from dataclasses import dataclass, asdict
 from typing import List, Optional
 from openai import OpenAI
+from dotenv import load_dotenv
+
+# 加载 .env 文件中的环境变量
+load_dotenv()
 
 
 @dataclass
@@ -335,7 +339,7 @@ def main():
     OUTPUT_PATH = "/Users/kenshin/Projects/lennyrpg/public/assets/questions.json"
 
     # 获取 API Key
-    api_key = os.environ.get("MOONSHOT_API_KEY")
+    api_key = os.environ.get("MOONSHOT_API_KEY") or "sk-kimi-BSibWh4zuCQyblkeg4LZhGEshO38mAH5jZKnJFkIfGhXIbpT7UD2KOZGR7f4trGG"
 
     if not api_key:
         print("错误: 请设置 MOONSHOT_API_KEY 环境变量")

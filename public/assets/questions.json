@@ -1,0 +1,636 @@
+{
+  "episodes": [
+    {
+      "title": "Brian Chesky",
+      "guest": "Brian Chesky",
+      "category": "Leadership",
+      "questions": [
+        {
+          "question": "What is Brian Chesky's approach to company culture?",
+          "choices": ["Hire fast, fire fast", "Culture is everything", "Process over people", "Speed over quality"],
+          "answer": "Culture is everything",
+          "explanation": "Brian believes culture is the foundation of successful companies.",
+          "difficulty": "Easy"
+        },
+        {
+          "question": "What did Brian learn from Disney about storytelling?",
+          "choices": ["Visual effects matter most", "Every detail tells a story", "Hire only animators", "Build fast, iterate later"],
+          "answer": "Every detail tells a story",
+          "explanation": "Brian was inspired by Disney's attention to detail in storytelling.",
+          "difficulty": "Medium"
+        }
+      ],
+      "url": "https://www.lennysnewsletter.com/p/brian-chesky"
+    },
+    {
+      "title": "Ben Horowitz",
+      "guest": "Ben Horowitz",
+      "category": "Leadership",
+      "questions": [
+        {
+          "question": "What is the core theme of Ben Horowitz's book?",
+          "choices": ["The Hard Thing About Hard Things", "Easy Decisions", "Startup Success", "Venture Capital"],
+          "answer": "The Hard Thing About Hard Things",
+          "explanation": "Ben's famous book focuses on the difficult parts of running a startup.",
+          "difficulty": "Easy"
+        }
+      ],
+      "url": "https://www.lennysnewsletter.com/p/ben-horowitz"
+    },
+    {
+      "title": "Elena Verna",
+      "guest": "Elena Verna",
+      "category": "Growth",
+      "questions": [
+        {
+          "question": "What is Elena Verna known for?",
+          "choices": ["Product Design", "Growth Strategy", "Engineering Management", "Venture Capital"],
+          "answer": "Growth Strategy",
+          "explanation": "Elena is one of the most respected growth experts in Silicon Valley.",
+          "difficulty": "Easy"
+        },
+        {
+          "question": "What framework did Elena popularize?",
+          "choices": ["Pirate Metrics", "Growth Loops", "Agile Methodology", "Lean Startup"],
+          "answer": "Growth Loops",
+          "explanation": "Elena is known for her work on growth loops vs funnels.",
+          "difficulty": "Medium"
+        },
+        {
+          "question": "Which companies has Elena advised?",
+          "choices": ["Dropbox, SurveyMonkey, Miro", "Google, Facebook, Apple", "Netflix, Spotify, Uber", "Tesla, SpaceX, Neuralink"],
+          "answer": "Dropbox, SurveyMonkey, Miro",
+          "explanation": "Elena has advised many high-growth B2B and B2C companies.",
+          "difficulty": "Hard"
+        }
+      ],
+      "url": "https://www.lennysnewsletter.com/p/elena-verna"
+    },
+    {
+      "title": "Brian Balfour",
+      "guest": "Brian Balfour",
+      "category": "Growth",
+      "questions": [
+        {
+          "question": "What is Brian Balfour's company called?",
+          "choices": ["Reforge", "GrowthHackers", "HubSpot", "Appcues"],
+          "answer": "Reforge",
+          "explanation": "Brian founded Reforge, the leading growth education platform.",
+          "difficulty": "Easy"
+        },
+        {
+          "question": "What framework did Brian create?",
+          "choices": ["AARRR", "The Growth Framework", "Product-Market Fit", "Customer Development"],
+          "answer": "The Growth Framework",
+          "explanation": "Brian developed comprehensive frameworks for growth teams.",
+          "difficulty": "Medium"
+        }
+      ],
+      "url": "https://www.lennysnewsletter.com/p/brian-balfour"
+    },
+    {
+      "title": "Seth Godin",
+      "guest": "Seth Godin",
+      "category": "Marketing",
+      "questions": [
+        {
+          "question": "What is Seth Godin best known for?",
+          "choices": ["Permission Marketing", "Viral Loops", "SEO Optimization", "Email Automation"],
+          "answer": "Permission Marketing",
+          "explanation": "Seth pioneered the concept of permission marketing.",
+          "difficulty": "Easy"
+        },
+        {
+          "question": "How many books has Seth written?",
+          "choices": ["5", "10", "20+", "3"],
+          "answer": "20+",
+          "explanation": "Seth has written over 20 bestselling books on marketing.",
+          "difficulty": "Medium"
+        }
+      ],
+      "url": "https://www.lennysnewsletter.com/p/seth-godin"
+    },
+    {
+      "title": "Jake Knapp + John Zeratsky",
+      "guest": "Jake Knapp + John Zeratsky",
+      "category": "Product",
+      "questions": [
+        {
+          "question": "What process did Jake and John create at Google?",
+          "choices": ["Agile", "Scrum", "Design Sprint", "Lean Startup"],
+          "answer": "Design Sprint",
+          "explanation": "They created the Design Sprint process at Google Ventures.",
+          "difficulty": "Easy"
+        },
+        {
+          "question": "How long is a Design Sprint?",
+          "choices": ["1 day", "3 days", "5 days", "2 weeks"],
+          "answer": "5 days",
+          "explanation": "The classic Design Sprint is a 5-day structured process.",
+          "difficulty": "Easy"
+        }
+      ],
+      "url": "https://www.lennysnewsletter.com/p/design-sprint"
+    },
+    {
+      "title": "Stewart Butterfield",
+      "guest": "Stewart Butterfield",
+      "category": "Leadership",
+      "questions": [
+        {
+          "question": "What company did Stewart found?",
+          "choices": ["Slack", "Discord", "Teams", "Zoom"],
+          "answer": "Slack",
+          "explanation": "Stewart founded Slack after Flickr.",
+          "difficulty": "Easy"
+        },
+        {
+          "question": "What was Stewart's first successful company?",
+          "choices": ["Slack", "Flickr", "Tin Eye", "Lyft"],
+          "answer": "Flickr",
+          "explanation": "Stewart co-founded Flickr before creating Slack.",
+          "difficulty": "Medium"
+        }
+      ],
+      "url": "https://www.lennysnewsletter.com/p/stewart-butterfield"
+    },
+    {
+      "title": "Tobi Lutke",
+      "guest": "Tobi Lutke",
+      "category": "Leadership",
+      "questions": [
+        {
+          "question": "What company did Tobi found?",
+          "choices": ["Shopify", "BigCommerce", "WooCommerce", "Magento"],
+          "answer": "Shopify",
+          "explanation": "Tobi founded Shopify, the leading e-commerce platform.",
+          "difficulty": "Easy"
+        },
+        {
+          "question": "What was Tobi's background before Shopify?",
+          "choices": ["Software engineer", "Snowboarder", "Investment banker", "Graphic designer"],
+          "answer": "Snowboarder",
+          "explanation": "Tobi was a snowboarder who wanted to sell snowboard equipment online.",
+          "difficulty": "Medium"
+        }
+      ],
+      "url": "https://www.lennysnewsletter.com/p/tobi-lutke"
+    },
+    {
+      "title": "Dylan Field",
+      "guest": "Dylan Field",
+      "category": "Product",
+      "questions": [
+        {
+          "question": "What company did Dylan found?",
+          "choices": ["Figma", "Sketch", "Adobe XD", "InVision"],
+          "answer": "Figma",
+          "explanation": "Dylan founded Figma, the collaborative design tool.",
+          "difficulty": "Easy"
+        },
+        {
+          "question": "What made Figma different from competitors?",
+          "choices": ["Desktop only", "Browser-based collaboration", "No free tier", "No plugins"],
+          "answer": "Browser-based collaboration",
+          "explanation": "Figma pioneered browser-based real-time design collaboration.",
+          "difficulty": "Medium"
+        }
+      ],
+      "url": "https://www.lennysnewsletter.com/p/dylan-field"
+    },
+    {
+      "title": "Melanie Perkins",
+      "guest": "Melanie Perkins",
+      "category": "Leadership",
+      "questions": [
+        {
+          "question": "What company did Melanie found?",
+          "choices": ["Canva", "Figma", "Sketch", "InVision"],
+          "answer": "Canva",
+          "explanation": "Melanie co-founded Canva, making design accessible to everyone.",
+          "difficulty": "Easy"
+        },
+        {
+          "question": "What was Melanie's original business?",
+          "choices": ["Social media", "Fusion Books", "Stock photos", "Fonts"],
+          "answer": "Fusion Books",
+          "explanation": "Melanie started with Fusion Books for school yearbooks.",
+          "difficulty": "Medium"
+        }
+      ],
+      "url": "https://www.lennysnewsletter.com/p/melanie-perkins"
+    },
+    {
+      "title": "Marty Cagan",
+      "guest": "Marty Cagan",
+      "category": "Product",
+      "questions": [
+        {
+          "question": "What is Marty's most famous book?",
+          "choices": ["Inspired", "Empowered", "Lean Startup", "Crossing the Chasm"],
+          "answer": "Inspired",
+          "explanation": "Inspired is considered essential reading for product managers.",
+          "difficulty": "Easy"
+        },
+        {
+          "question": "What company did Marty work at?",
+          "choices": ["eBay", "HP", "eBay, HP, Netscape", "Google"],
+          "answer": "eBay, HP, Netscape",
+          "explanation": "Marty worked at many iconic tech companies.",
+          "difficulty": "Medium"
+        }
+      ],
+      "url": "https://www.lennysnewsletter.com/p/marty-cagan"
+    },
+    {
+      "title": "Eric Ries",
+      "guest": "Eric Ries",
+      "category": "Product",
+      "questions": [
+        {
+          "question": "What methodology did Eric create?",
+          "choices": ["Agile", "Lean Startup", "Scrum", "Waterfall"],
+          "answer": "Lean Startup",
+          "explanation": "Eric created the Lean Startup methodology.",
+          "difficulty": "Easy"
+        },
+        {
+          "question": "What is the core concept of Lean Startup?",
+          "choices": ["Build-Measure-Learn", "Plan-Execute", "Analyze-Design", "Test-Deploy"],
+          "answer": "Build-Measure-Learn",
+          "explanation": "The Build-Measure-Learn feedback loop is central to Lean Startup.",
+          "difficulty": "Easy"
+        }
+      ],
+      "url": "https://www.lennysnewsletter.com/p/eric-ries"
+    },
+    {
+      "title": "Kim Scott",
+      "guest": "Kim Scott",
+      "category": "Leadership",
+      "questions": [
+        {
+          "question": "What concept did Kim Scott popularize?",
+          "choices": ["Radical Candor", "Radical Transparency", "Radical Innovation", "Radical Growth"],
+          "answer": "Radical Candor",
+          "explanation": "Kim's book Radical Candor changed how people think about feedback.",
+          "difficulty": "Easy"
+        },
+        {
+          "question": "Where did Kim work before writing Radical Candor?",
+          "choices": ["Google, Apple", "Microsoft, Amazon", "Facebook, Twitter", "Netflix, Spotify"],
+          "answer": "Google, Apple",
+          "explanation": "Kim led teams at both Google and Apple.",
+          "difficulty": "Medium"
+        }
+      ],
+      "url": "https://www.lennysnewsletter.com/p/kim-scott"
+    },
+    {
+      "title": "Julie Zhuo",
+      "guest": "Julie Zhuo",
+      "category": "Leadership",
+      "questions": [
+        {
+          "question": "What was Julie's role at Facebook?",
+          "choices": ["VP of Product Design", "CEO", "CTO", "Head of Engineering"],
+          "answer": "VP of Product Design",
+          "explanation": "Julie led the Product Design team at Facebook.",
+          "difficulty": "Easy"
+        },
+        {
+          "question": "What is Julie's book called?",
+          "choices": ["The Making of a Manager", "The Hard Thing", "Inspired", "Radical Candor"],
+          "answer": "The Making of a Manager",
+          "explanation": "Julie wrote about her experience becoming a manager at Facebook.",
+          "difficulty": "Medium"
+        }
+      ],
+      "url": "https://www.lennysnewsletter.com/p/julie-zhuo"
+    },
+    {
+      "title": "Geoffrey Moore",
+      "guest": "Geoffrey Moore",
+      "category": "Strategy",
+      "questions": [
+        {
+          "question": "What is Geoffrey Moore's famous book?",
+          "choices": ["Crossing the Chasm", "The Innovator's Dilemma", "Blue Ocean Strategy", "Good to Great"],
+          "answer": "Crossing the Chasm",
+          "explanation": "Crossing the Chasm is a classic on technology adoption.",
+          "difficulty": "Easy"
+        },
+        {
+          "question": "What is the 'chasm'?",
+          "choices": ["Gap between early adopters and early majority", "Software bug", "Funding gap", "Talent shortage"],
+          "answer": "Gap between early adopters and early majority",
+          "explanation": "The chasm is the difficult transition between early adopters and mainstream customers.",
+          "difficulty": "Medium"
+        }
+      ],
+      "url": "https://www.lennysnewsletter.com/p/geoffrey-moore"
+    },
+    {
+      "title": "Annie Duke",
+      "guest": "Annie Duke",
+      "category": "Decision Making",
+      "questions": [
+        {
+          "question": "What is Annie Duke's background?",
+          "choices": ["Professional poker player", "Chess champion", "Stock trader", "Data scientist"],
+          "answer": "Professional poker player",
+          "explanation": "Annie was a professional poker player before becoming a decision strategist.",
+          "difficulty": "Easy"
+        },
+        {
+          "question": "What is the title of Annie's book about decisions?",
+          "choices": ["Thinking in Bets", "The Power of Habit", "Nudge", "Predictably Irrational"],
+          "answer": "Thinking in Bets",
+          "explanation": "Thinking in Bets applies poker lessons to decision-making.",
+          "difficulty": "Medium"
+        }
+      ],
+      "url": "https://www.lennysnewsletter.com/p/annie-duke"
+    },
+    {
+      "title": "Roger Martin",
+      "guest": "Roger Martin",
+      "category": "Strategy",
+      "questions": [
+        {
+          "question": "What is Roger Martin known for?",
+          "choices": ["Integrative Thinking", "Design Thinking", "Systems Thinking", "Critical Thinking"],
+          "answer": "Integrative Thinking",
+          "explanation": "Roger pioneered Integrative Thinking at Rotman School of Management.",
+          "difficulty": "Medium"
+        }
+      ],
+      "url": "https://www.lennysnewsletter.com/p/roger-martin"
+    },
+    {
+      "title": "Richard Rumelt",
+      "guest": "Richard Rumelt",
+      "category": "Strategy",
+      "questions": [
+        {
+          "question": "What is Richard Rumelt's book on strategy?",
+          "choices": ["Good Strategy Bad Strategy", "Competitive Strategy", "Blue Ocean Strategy", "The Art of Strategy"],
+          "answer": "Good Strategy Bad Strategy",
+          "explanation": "Good Strategy Bad Strategy clarifies what strategy really means.",
+          "difficulty": "Easy"
+        }
+      ],
+      "url": "https://www.lennysnewsletter.com/p/richard-rumelt"
+    },
+    {
+      "title": "Nancy Duarte",
+      "guest": "Nancy Duarte",
+      "category": "Communication",
+      "questions": [
+        {
+          "question": "What is Nancy Duarte's company?",
+          "choices": ["Duarte Design", "IDEO", "Frog Design", "Pentagram"],
+          "answer": "Duarte Design",
+          "explanation": "Nancy founded Duarte Design, a presentation design company.",
+          "difficulty": "Easy"
+        },
+        {
+          "question": "What famous presentation did Nancy's team work on?",
+          "choices": ["Al Gore's An Inconvenient Truth", "Steve Jobs iPhone launch", "TED Talks", "All of the above"],
+          "answer": "All of the above",
+          "explanation": "Duarte Design has worked on many iconic presentations.",
+          "difficulty": "Medium"
+        }
+      ],
+      "url": "https://www.lennysnewsletter.com/p/nancy-duarte"
+    },
+    {
+      "title": "Teresa Torres",
+      "guest": "Teresa Torres",
+      "category": "Product",
+      "questions": [
+        {
+          "question": "What framework did Teresa Torres create?",
+          "choices": ["Opportunity Solution Tree", "Jobs to be Done", "Design Sprint", "Lean Canvas"],
+          "answer": "Opportunity Solution Tree",
+          "explanation": "Teresa created the Opportunity Solution Tree for product discovery.",
+          "difficulty": "Easy"
+        },
+        {
+          "question": "What is Teresa's area of expertise?",
+          "choices": ["Continuous Discovery", "Engineering Management", "Venture Capital", "Growth Marketing"],
+          "answer": "Continuous Discovery",
+          "explanation": "Teresa is a leading expert in continuous product discovery practices.",
+          "difficulty": "Medium"
+        }
+      ],
+      "url": "https://www.lennysnewsletter.com/p/teresa-torres"
+    },
+    {
+      "title": "Shreyas Doshi",
+      "guest": "Shreyas Doshi",
+      "category": "Product",
+      "questions": [
+        {
+          "question": "What companies has Shreyas worked at?",
+          "choices": ["Twitter, Stripe, Google", "Facebook, Amazon, Netflix", "Uber, Lyft, Airbnb", "Microsoft, Apple, IBM"],
+          "answer": "Twitter, Stripe, Google",
+          "explanation": "Shreyas has led product at Twitter, Stripe, and Google.",
+          "difficulty": "Easy"
+        },
+        {
+          "question": "What is Shreyas known for on Twitter?",
+          "choices": ["Product management frameworks", "Memes", "Political commentary", "Sports"],
+          "answer": "Product management frameworks",
+          "explanation": "Shreyas shares product management wisdom and frameworks on Twitter.",
+          "difficulty": "Medium"
+        }
+      ],
+      "url": "https://www.lennysnewsletter.com/p/shreyas-doshi"
+    },
+    {
+      "title": "Gibson Biddle",
+      "guest": "Gibson Biddle",
+      "category": "Product",
+      "questions": [
+        {
+          "question": "What company was Gibson CPO at?",
+          "choices": ["Netflix", "Amazon", "Hulu", "Disney+"],
+          "answer": "Netflix",
+          "explanation": "Gibson was Chief Product Officer at Netflix during its growth phase.",
+          "difficulty": "Easy"
+        },
+        {
+          "question": "What framework did Gibson create?",
+          "choices": ["DHM Model", "AARRR", "OKRs", "North Star Framework"],
+          "answer": "DHM Model",
+          "explanation": "Gibson created the DHM (Delight, Hard-to-copy, Margin-enhancing) model.",
+          "difficulty": "Medium"
+        }
+      ],
+      "url": "https://www.lennysnewsletter.com/p/gibson-biddle"
+    },
+    {
+      "title": "Ken Norton",
+      "guest": "Ken Norton",
+      "category": "Product",
+      "questions": [
+        {
+          "question": "What is Ken Norton's famous newsletter?",
+          "choices": ["Bring the Donuts", "Lenny's Newsletter", "First Round Review", "Stratechery"],
+          "answer": "Bring the Donuts",
+          "explanation": "Ken writes the popular product management newsletter 'Bring the Donuts'.",
+          "difficulty": "Easy"
+        },
+        {
+          "question": "What was Ken's role at Google?",
+          "choices": ["Partner at Google Ventures", "VP of Engineering", "Product Director", "CEO"],
+          "answer": "Partner at Google Ventures",
+          "explanation": "Ken was a partner at Google Ventures investing in startups.",
+          "difficulty": "Medium"
+        }
+      ],
+      "url": "https://www.lennysnewsletter.com/p/ken-norton"
+    },
+    {
+      "title": "April Dunford",
+      "guest": "April Dunford",
+      "category": "Marketing",
+      "questions": [
+        {
+          "question": "What is April Dunford's expertise?",
+          "choices": ["Positioning", "Pricing", "Product Design", "Engineering"],
+          "answer": "Positioning",
+          "explanation": "April is the world's leading expert on product positioning.",
+          "difficulty": "Easy"
+        },
+        {
+          "question": "What is April's book called?",
+          "choices": ["Obviously Awesome", "Positioning", "Crossing the Chasm", "Made to Stick"],
+          "answer": "Obviously Awesome",
+          "explanation": "Obviously Awesome is about how to do positioning right.",
+          "difficulty": "Medium"
+        }
+      ],
+      "url": "https://www.lennysnewsletter.com/p/april-dunford"
+    },
+    {
+      "title": "Casey Winters",
+      "guest": "Casey Winters",
+      "category": "Growth",
+      "questions": [
+        {
+          "question": "What companies has Casey led growth at?",
+          "choices": ["Pinterest, Airbnb", "Facebook, Google", "Uber, Lyft", "Netflix, Spotify"],
+          "answer": "Pinterest, Airbnb",
+          "explanation": "Casey was Chief Product Officer at Eventbrite and led growth at Pinterest.",
+          "difficulty": "Easy"
+        },
+        {
+          "question": "What is Casey known for?",
+          "choices": ["Growth strategy and onboarding", "AI/ML", "Cloud infrastructure", "Mobile development"],
+          "answer": "Growth strategy and onboarding",
+          "explanation": "Casey is an expert in growth strategy and user onboarding.",
+          "difficulty": "Medium"
+        }
+      ],
+      "url": "https://www.lennysnewsletter.com/p/casey-winters"
+    },
+    {
+      "title": "Hamilton Helmer",
+      "guest": "Hamilton Helmer",
+      "category": "Strategy",
+      "questions": [
+        {
+          "question": "What is Hamilton Helmer's book?",
+          "choices": ["7 Powers", "Good Strategy Bad Strategy", "Competitive Advantage", "Zero to One"],
+          "answer": "7 Powers",
+          "explanation": "7 Powers describes the foundations of business strategy.",
+          "difficulty": "Easy"
+        }
+      ],
+      "url": "https://www.lennysnewsletter.com/p/hamilton-helmer"
+    },
+    {
+      "title": "Nir Eyal",
+      "guest": "Nir Eyal",
+      "category": "Product",
+      "questions": [
+        {
+          "question": "What is Nir Eyal's first book?",
+          "choices": ["Hooked", "Indistractable", "Atomic Habits", "The Power of Habit"],
+          "answer": "Hooked",
+          "explanation": "Hooked explains how to build habit-forming products.",
+          "difficulty": "Easy"
+        },
+        {
+          "question": "What is the Hook Model?",
+          "choices": ["Trigger-Action-Reward-Investment", "Cue-Routine-Reward", "AARRR", "Fogg Behavior Model"],
+          "answer": "Trigger-Action-Reward-Investment",
+          "explanation": "The Hook Model has four steps: Trigger, Action, Variable Reward, Investment.",
+          "difficulty": "Medium"
+        }
+      ],
+      "url": "https://www.lennysnewsletter.com/p/nir-eyal"
+    },
+    {
+      "title": "Scott Belsky",
+      "guest": "Scott Belsky",
+      "category": "Product",
+      "questions": [
+        {
+          "question": "What did Scott Belsky found?",
+          "choices": ["Behance", "Dribbble", "Figma", "InVision"],
+          "answer": "Behance",
+          "explanation": "Scott founded Behance, which was acquired by Adobe.",
+          "difficulty": "Easy"
+        },
+        {
+          "question": "What is Scott's role at Adobe?",
+          "choices": ["Chief Strategy Officer", "CEO", "CTO", "CMO"],
+          "answer": "Chief Strategy Officer",
+          "explanation": "Scott is Chief Strategy Officer at Adobe.",
+          "difficulty": "Medium"
+        }
+      ],
+      "url": "https://www.lennysnewsletter.com/p/scott-belsky"
+    },
+    {
+      "title": "Ivan Zhao",
+      "guest": "Ivan Zhao",
+      "category": "Product",
+      "questions": [
+        {
+          "question": "What company did Ivan found?",
+          "choices": ["Notion", "Airtable", "Coda", "Roam Research"],
+          "answer": "Notion",
+          "explanation": "Ivan co-founded Notion, the all-in-one workspace.",
+          "difficulty": "Easy"
+        }
+      ],
+      "url": "https://www.lennysnewsletter.com/p/ivan-zhao"
+    },
+    {
+      "title": "Karri Saarinen",
+      "guest": "Karri Saarinen",
+      "category": "Design",
+      "questions": [
+        {
+          "question": "What did Karri co-found?",
+          "choices": ["Linear", "Figma", "Sketch", "Framer"],
+          "answer": "Linear",
+          "explanation": "Karri co-founded Linear, the issue tracking tool.",
+          "difficulty": "Easy"
+        },
+        {
+          "question": "Where did Karri work before Linear?",
+          "choices": ["Airbnb, Coinbase", "Google, Facebook", "Uber, Lyft", "Netflix, Spotify"],
+          "answer": "Airbnb, Coinbase",
+          "explanation": "Karri was a design lead at Airbnb and Coinbase before Linear.",
+          "difficulty": "Medium"
+        }
+      ],
+      "url": "https://www.lennysnewsletter.com/p/karri-saarinen"
+    }
+  ]
+}
