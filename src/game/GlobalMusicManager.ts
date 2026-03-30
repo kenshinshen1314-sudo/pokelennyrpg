@@ -44,16 +44,39 @@ class GlobalMusicManagerClass {
         if (this.eventListenersSetup) return;
         this.eventListenersSetup = true;
 
-        // Listen for toggle-mute from Vue
+        // Forward all events to GameAudioManager for unified handling
         EventBus.on('toggle-mute', (isMuted: boolean) => {
-            console.log(`[GlobalMusicManager] toggle-mute event: ${isMuted}`);
-            this.setMute(isMuted);
+            console.log(`[GlobalMusicManager] Forwarding toggle-mute to GameAudioManager: ${isMuted}`);
+            // Import dynamically to avoid circular dependency
+            import('./GameAudioManager').then(({ GameAudioManager }) => {
+                GameAudioManager.setMute(isMuted);
+            });
         });
 
-        // Listen for play-music from Vue (victory/defeat fanfares)
         EventBus.on('play-music', (trackName: string) => {
-            console.log(`[GlobalMusicManager] play-music event: ${trackName}`);
-            this.playMusic(trackName);
+            console.log(`[GlobalMusicManager] Forwarding play-music: ${trackName}`);
+            import('./GameAudioManager').then(({ GameAudioManager }) => {
+                if (trackName === 'victoryFanfare' || trackName === 'victory') {
+                    GameAudioManager.playVictorySound();
+                } else if (trackName === 'defeat') {
+                    GameAudioManager.playDefeatSound();
+                }
+            });
+        });
+
+        // Also listen to GameAudioManager's specific events for sync
+        EventBus.on('play-victory-sound', () => {
+            console.log(`[GlobalMusicManager] Forwarding play-victory-sound`);
+            import('./GameAudioManager').then(({ GameAudioManager }) => {
+                GameAudioManager.playVictorySound();
+            });
+        });
+
+        EventBus.on('play-defeat-sound', () => {
+            console.log(`[GlobalMusicManager] Forwarding play-defeat-sound`);
+            import('./GameAudioManager').then(({ GameAudioManager }) => {
+                GameAudioManager.playDefeatSound();
+            });
         });
     }
 
@@ -70,8 +93,8 @@ class GlobalMusicManagerClass {
     initialize(scene: Phaser.Scene): void {
         console.log(`[GlobalMusicManager] Initializing with scene: ${scene.scene.key}`);
 
-        // Stop any existing track immediately
-        this.stopCurrentTrack();
+        // Stop all sounds from any previous scene
+        this.stopAllSounds();
 
         this.scene = scene;
         this.initialized = true;
@@ -80,6 +103,16 @@ class GlobalMusicManagerClass {
         const savedMute = localStorage.getItem('lennyrpg-muted');
         this.isMuted = savedMute === 'false' ? false : true;
         console.log(`[GlobalMusicManager] Mute state: ${this.isMuted}`);
+    }
+
+    private stopAllSounds(): void {
+        // Stop the main track
+        this.stopCurrentTrack();
+
+        // Also stop all sounds managed by Phaser to ensure one-shots stop
+        if (this.scene && this.scene.sound) {
+            this.scene.sound.stopAll();
+        }
     }
 
     /**

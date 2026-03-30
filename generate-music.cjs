@@ -449,48 +449,216 @@ function generateBattleMusic() {
 
 function generateVictoryFanfare() {
   console.log('Generating victory fanfare...');
-  const bpm = 120;
+  const bpm = 160;
   const beatDuration = 60 / bpm;
+  const barDuration = beatDuration * 4;
 
-  // Triumphant fanfare - major key
-  const fanfareNotes = [
-    523.25, 659.25, 783.99, 1046.50, // C E G C (octave up)
-    783.99, 1046.50, 1318.51, 1567.98, // G C E G (higher)
-    1046.50, 1318.51, 1567.98, 2093.00 // C E G C (even higher)
+  // HIGH ENERGY victory theme - D major (bright, triumphant)
+  const chordProgression = [
+    [293.66, 369.99, 440.00], // D major
+    [349.23, 440.00, 523.25], // E major
+    [392.00, 493.88, 587.33], // F# minor
+    [293.66, 369.99, 440.00], // D major (return)
   ];
 
-  const rhythm = [1, 0.5, 0.5, 1, 0.5, 0.5, 1, 1, 1, 1, 1, 2];
+  // Epic ascending melody
+  const epicMelody = [
+    587.33, 659.25, 739.99, 783.99, 880.00, 987.77, 1046.50, 1174.66,
+    1318.51, 1396.91, 1567.98, 1760.00, 1975.53, 2093.00, 2349.32, 2637.02
+  ];
+
+  // 16th note rhythm pattern for intense energy
+  const rhythm16 = [1, 0.5, 0.5, 0, 1, 0.5, 0.5, 0, 1, 0.5, 0.5, 0, 1, 1, 0.5, 0];
 
   let music = new Float32Array(0);
 
-  // Main fanfare (3 times with variations)
-  for (let repeat = 0; repeat < 3; repeat++) {
-    for (let i = 0; i < fanfareNotes.length; i++) {
-      const freq = fanfareNotes[i] * (repeat === 1 ? 1.122 : repeat === 2 ? 1.26 : 1);
-      const duration = beatDuration * rhythm[i] * 0.9;
-      const noteSample = note(freq, duration, (f, d) => harmonizedSquare(f, d, 0.4), 0.35);
-      music = concatenateSamples(music, noteSample, silence(duration * 0.1));
-    }
-    music = concatenateSamples(music, silence(beatDuration));
+  // === INTRO: Explosive fanfare burst ===
+  const introFrequencies = [
+    587.33, 739.99, 880.00, 1174.66, // D major arpeggio
+    739.99, 880.00, 1046.50, 1396.91, // E major arpeggio
+    880.00, 1046.50, 1174.66, 1567.98, // F# minor arpeggio
+    1174.66, 1567.98, 1760.00, 2349.32  // D major climax
+  ];
+  for (let i = 0; i < introFrequencies.length; i++) {
+    const freq = introFrequencies[i];
+    const duration = beatDuration / 8;
+    const introNote = note(freq, duration, (f, d) => squareWave(f, d, 0.5), 0.35);
+    const attack = sineWave(freq, duration, 0.3);
+    music = concatenateSamples(music, mixSamples(introNote, attack));
   }
 
-  // Triumphant ending chord
-  const chordDur = beatDuration * 2;
-  const chord = mixSamples(
-    note(523.25, chordDur, sineWave, 0.3),
-    note(659.25, chordDur, sineWave, 0.25),
-    note(783.99, chordDur, sineWave, 0.2),
-    note(1046.50, chordDur, sineWave, 0.15)
-  );
-  music = concatenateSamples(music, chord);
+  // Short break
+  music = concatenateSamples(music, silence(beatDuration / 4));
 
-  // Final flourish
-  const flourish = mixSamples(
-    note(2093.00, beatDuration, squareWave, 0.3),
-    note(2637.02, beatDuration, squareWave, 0.25),
-    note(3135.96, beatDuration * 2, squareWave, 0.2)
+  // === MAIN SECTION: High-energy loop (4 bars with building intensity) ===
+  for (let bar = 0; bar < 4; bar++) {
+    let barMusic = new Float32Array(0);
+    const intensity = bar / 3; // 0, 0.33, 0.66, 1.0
+
+    // Power bass line with driving rhythm
+    const bassFreq = 146.83; // D3
+    const sixteenth = beatDuration / 4;
+    const eighth = beatDuration / 2;
+
+    // Intense 16th note bass pattern
+    const bassPattern = [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 0];
+    for (let i = 0; i < 16; i++) {
+      if (bassPattern[i] > 0) {
+        const vol = 0.3 + intensity * 0.15;
+        const bassNote = note(bassFreq, sixteenth * bassPattern[i] * 0.9, sawtoothWave, vol);
+        barMusic = concatenateSamples(barMusic, bassNote, silence(sixteenth * (1 - bassPattern[i]) * 0.9));
+      } else {
+        barMusic = concatenateSamples(barMusic, silence(sixteenth));
+      }
+    }
+
+    // Intense drum pattern
+    const kick = kickDrum(0.08);
+    const snare = snareDrum(0.06);
+    const closedHat = hihat(0.03);
+    const openHat = hihat(0.04, true);
+    let percussion = new Float32Array(barMusic.length);
+
+    // 16th note drum pattern - very intense
+    // K=kick, S=snare, H=closed hat, O=open hat
+    const drumPattern = 'K H S H K H S O K H S H K S K H';
+    const beatDur = beatDuration / 16;
+
+    for (let i = 0; i < drumPattern.length; i += 2) {
+      const type = drumPattern[i];
+      const pos = Math.floor(i * beatDur * SAMPLE_RATE / 2);
+      let sound;
+      let vol = 1;
+
+      switch (type) {
+        case 'K': sound = kick; vol = 1.2; break;
+        case 'S': sound = snare; vol = 1.0; break;
+        case 'H': sound = closedHat; vol = 0.7; break;
+        case 'O': sound = openHat; vol = 0.8; break;
+        default: continue;
+      }
+
+      if (pos + sound.length < percussion.length) {
+        for (let j = 0; j < sound.length; j++) {
+          percussion[pos + j] += sound[j] * vol * (0.7 + intensity * 0.3);
+        }
+      }
+    }
+    barMusic = mixSamples(barMusic, percussion);
+
+    // Epic melody line
+    const chord = chordProgression[bar % 4];
+    for (let i = 0; i < 16; i++) {
+      if (rhythm16[i] > 0) {
+        const melodyIdx = (bar * 4 + i) % epicMelody.length;
+        const freq = epicMelody[melodyIdx] * (chord[i % 3] / 440);
+        const vol = 0.25 + intensity * 0.1;
+        const melodyNote = note(freq, sixteenth * rhythm16[i] * 1.2, (f, d) => harmonizedSquare(f, d, 0.4), vol);
+        barMusic = concatenateSamples(barMusic, melodyNote, silence(sixteenth * (1 - rhythm16[i]) * 1.2));
+      } else {
+        barMusic = concatenateSamples(barMusic, silence(sixteenth));
+      }
+    }
+
+    // Power chord stabs on off-beats for extra energy
+    if (bar >= 2) {
+      const stabPattern = [0, 0, 1, 0, 0, 1, 0, 0];
+      for (let i = 0; i < 8; i++) {
+        if (stabPattern[i] > 0) {
+          const stabFreq = chord[i % 2 === 0 ? 0 : 1];
+          const stab = mixSamples(
+            note(stabFreq, eighth * 0.7, sawtoothWave, 0.2),
+            note(stabFreq * 2, eighth * 0.7, squareWave, 0.15)
+          );
+          barMusic = concatenateSamples(barMusic, stab, silence(eighth * 0.3));
+        } else {
+          barMusic = concatenateSamples(barMusic, silence(eighth));
+        }
+      }
+    }
+
+    music = concatenateSamples(music, barMusic);
+  }
+
+  // === BUILD-UP: Tension before climax ===
+  let buildup = new Float32Array(0);
+  const buildNotes = [293.66, 293.66, 293.66, 349.23, 392.00, 440.00];
+
+  for (let i = 0; i < buildNotes.length; i++) {
+    const freq = buildNotes[i];
+    const dur = beatDuration / 4 * (i === 5 ? 1.5 : 1);
+    const buildNote = note(freq, dur, sawtoothWave, 0.25 + i * 0.05);
+    buildup = concatenateSamples(buildup, buildNote);
+  }
+
+  // Drum roll
+  const rollKick = kickDrum(0.05);
+  for (let i = 0; i < 8; i++) {
+    const pos = Math.floor(i * beatDuration / 8 * SAMPLE_RATE);
+    if (pos + rollKick.length < buildup.length) {
+      for (let j = 0; j < rollKick.length; j++) {
+        buildup[pos + j] += rollKick[j] * (0.5 + i * 0.1);
+      }
+    }
+  }
+  music = concatenateSamples(music, buildup);
+
+  // === CLIMAX: Maximum energy finale ===
+  // Explosive drum fill
+  const climaxKick = kickDrum(0.06);
+  const climaxSnare = snareDrum(0.05);
+  const climaxHat = hihat(0.03);
+  let climaxDrums = new Float32Array(Math.floor(beatDuration * 2 * SAMPLE_RATE));
+  for (let i = 0; i < 16; i++) {
+    const pos = Math.floor(i * beatDuration / 16 * SAMPLE_RATE);
+    const drum = i % 4 === 0 ? climaxSnare : i % 2 === 0 ? climaxKick : climaxHat;
+    if (pos + drum.length < climaxDrums.length) {
+      for (let j = 0; j < drum.length; j++) {
+        climaxDrums[pos + j] += drum[j];
+      }
+    }
+  }
+
+  // Power chord blasts
+  const powerChords = [293.66, 349.23, 392.00, 440.00, 293.66];
+  let climaxMusic = new Float32Array(0);
+
+  for (const root of powerChords) {
+    const powerChord = mixSamples(
+      note(root, beatDuration * 0.8, sawtoothWave, 0.35),
+      note(root * 1.5, beatDuration * 0.8, squareWave, 0.25),
+      note(root * 2, beatDuration * 0.8, triangleWave, 0.2)
+    );
+    climaxMusic = concatenateSamples(climaxMusic, powerChord, silence(beatDuration * 0.2));
+  }
+
+  climaxMusic = mixSamples(climaxMusic, climaxDrums);
+
+  // Final rising intensity
+  const finaleNotes = [587.33, 739.99, 880.00, 1046.50, 1318.51, 1567.98, 1975.53, 2349.32, 2637.02, 3135.96];
+  for (let i = 0; i < finaleNotes.length; i++) {
+    const freq = finaleNotes[i];
+    const dur = beatDuration / 4 * (1 + i * 0.1);
+    const noteSustain = 1.5 - i * 0.08;
+    const finaleNote = mixSamples(
+      note(freq, dur, squareWave, 0.35),
+      note(freq * 2, dur, sineWave, 0.2)
+    );
+    climaxMusic = concatenateSamples(climaxMusic, finaleNote);
+  }
+
+  // Ultimate D major power chord
+  const ultimateChord = mixSamples(
+    note(293.66, beatDuration * 4, sawtoothWave, 0.4),
+    note(369.99, beatDuration * 4, sawtoothWave, 0.35),
+    note(440.00, beatDuration * 4, sawtoothWave, 0.3),
+    note(587.33, beatDuration * 4, triangleWave, 0.25),
+    note(739.99, beatDuration * 4, sineWave, 0.2),
+    note(880.00, beatDuration * 4, sineWave, 0.15)
   );
-  music = concatenateSamples(music, flourish);
+  climaxMusic = concatenateSamples(climaxMusic, ultimateChord);
+
+  music = concatenateSamples(music, climaxMusic);
 
   return music;
 }

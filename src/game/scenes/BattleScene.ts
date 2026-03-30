@@ -5,7 +5,7 @@ import {
   SEMANTIC_COLORS,
 } from '../utils/Constants';
 import { GameState } from '../Game';
-import { GlobalMusicManager } from '../GlobalMusicManager';
+import { GameAudioManager } from '../GameAudioManager';
 import { EventBus } from '../EventBus';
 
 export class BattleScene extends Phaser.Scene {
@@ -16,6 +16,7 @@ export class BattleScene extends Phaser.Scene {
   private feedbackText!: Phaser.GameObjects.Text;
   private opponentHp = 99;
   private maxOpponentHp = 99;
+  private currentQuestion = '';
 
   constructor() {
     super({ key: 'BattleScene' });
@@ -26,9 +27,10 @@ export class BattleScene extends Phaser.Scene {
     this.opponentHp = GameState.opponent?.hp ?? 99;
     this.maxOpponentHp = this.opponentHp;
 
-    // Initialize and play battle music
-    GlobalMusicManager.initialize(this);
-    GlobalMusicManager.play('battle');
+    // Initialize audio manager and emit events for music control
+    GameAudioManager.initialize(this);
+    EventBus.emit('start-battle');
+    EventBus.emit('play-battle-music');
 
     this.createBattleLayout();
     this.createOpponent();
@@ -121,6 +123,7 @@ export class BattleScene extends Phaser.Scene {
     }
 
     const q = questions[idx];
+    this.currentQuestion = q.q; // Store for copy functionality
     const panelW = Math.min(360, sw - 32);
     const panelH = 120;
     const panelX = sw / 2;
@@ -138,8 +141,99 @@ export class BattleScene extends Phaser.Scene {
       align: 'center',
     }).setOrigin(0.5, 0).setDepth(16);
 
+    // Copy button (top-right corner of panel)
+    const copyBtnX = panelX + panelW / 2 - 20;
+    const copyBtnY = panelY - panelH / 2 + 14;
+
+    // Copy icon (two overlapping rectangles)
+    const copyIcon = this.add.graphics().setDepth(17);
+    copyIcon.lineStyle(1.5, 0xf0c040, 1);
+    // Back rectangle (offset)
+    copyIcon.strokeRect(2, 2, 10, 10);
+    // Front rectangle
+    copyIcon.fillStyle(0x1a1a2e, 1);
+    copyIcon.fillRect(0, 0, 10, 10);
+    copyIcon.lineStyle(1.5, 0xf0c040, 1);
+    copyIcon.strokeRect(0, 0, 10, 10);
+
+    // Copy button hit area
+    const copyBtn = this.add.rectangle(copyBtnX, copyBtnY, 20, 20, 0xffffff, 0)
+      .setDepth(18)
+      .setInteractive({ useHandCursor: true });
+
+    copyBtn.on('pointerover', () => {
+      copyIcon.clear();
+      copyIcon.lineStyle(2, 0xffd700, 1);
+      copyIcon.strokeRect(2, 2, 10, 10);
+      copyIcon.fillStyle(0x2a2a4e, 1);
+      copyIcon.fillRect(0, 0, 10, 10);
+      copyIcon.lineStyle(2, 0xffd700, 1);
+      copyIcon.strokeRect(0, 0, 10, 10);
+    });
+
+    copyBtn.on('pointerout', () => {
+      copyIcon.clear();
+      copyIcon.lineStyle(1.5, 0xf0c040, 1);
+      copyIcon.strokeRect(2, 2, 10, 10);
+      copyIcon.fillStyle(0x1a1a2e, 1);
+      copyIcon.fillRect(0, 0, 10, 10);
+      copyIcon.lineStyle(1.5, 0xf0c040, 1);
+      copyIcon.strokeRect(0, 0, 10, 10);
+    });
+
+    copyBtn.on('pointerdown', () => {
+      this.copyQuestionToClipboard(q.q);
+      this.showCopyFeedback(copyBtnX, copyBtnY);
+    });
+
     // Answer buttons
     this.createAnswerButtons(q.options, panelY + 20);
+  }
+
+  private copyQuestionToClipboard(text: string) {
+    // Use the Clipboard API to copy text
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).catch(err => {
+        console.warn('[BattleScene] Failed to copy to clipboard:', err);
+        // Fallback for older browsers
+        this.fallbackCopyToClipboard(text);
+      });
+    } else {
+      this.fallbackCopyToClipboard(text);
+    }
+  }
+
+  private fallbackCopyToClipboard(text: string) {
+    const textArea = document.createElement('textarea');
+    textArea.value = text;
+    textArea.style.position = 'fixed';
+    textArea.style.left = '-9999px';
+    document.body.appendChild(textArea);
+    textArea.select();
+    try {
+      document.execCommand('copy');
+    } catch (err) {
+      console.warn('[BattleScene] Fallback copy failed:', err);
+    }
+    document.body.removeChild(textArea);
+  }
+
+  private showCopyFeedback(x: number, y: number) {
+    // Show "Copied!" feedback near the button
+    const feedback = this.add.text(x, y - 15, 'COPIED!', {
+      fontFamily: GAME.FONT_FAMILY,
+      fontSize: '8px',
+      color: '#4CAF50',
+    }).setOrigin(0.5).setDepth(50);
+
+    this.tweens.add({
+      targets: feedback,
+      y: y - 30,
+      alpha: 0,
+      duration: 800,
+      ease: 'Cubic.easeOut',
+      onComplete: () => feedback.destroy(),
+    });
   }
 
   private createAnswerButtons(options: [string, string, string, string], baseY: number) {
@@ -305,6 +399,9 @@ export class BattleScene extends Phaser.Scene {
   private playerDefeated() {
     this.cameras.main.fade(200, 120, 0, 0);
 
+    // Play defeat sound when player retreats
+    EventBus.emit('play-defeat-sound');
+
     const text = this.add.text(this.scale.width / 2, this.scale.height / 2, 'RETREATED...', {
       fontFamily: GAME.FONT_FAMILY,
       fontSize: '14px',
@@ -320,6 +417,8 @@ export class BattleScene extends Phaser.Scene {
           this.cameras.main.fade(300, 0, 0, 0);
           this.time.delayedCall(300, () => {
             GameState.player.hp = GameState.player.maxHp;
+            EventBus.emit('stop-battle-music');
+            EventBus.emit('battle-ended');
             this.scene.start('WorldMapScene');
           });
         });
@@ -340,6 +439,8 @@ export class BattleScene extends Phaser.Scene {
       GameState.player.hp = GameState.player.maxHp;
       this.cameras.main.fade(300, 0, 0, 0);
       this.time.delayedCall(300, () => {
+        EventBus.emit('stop-battle-music');
+        EventBus.emit('battle-ended');
         this.scene.start('WorldMapScene');
       });
     });

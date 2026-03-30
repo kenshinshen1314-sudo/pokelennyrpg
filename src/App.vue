@@ -286,8 +286,8 @@ function handleGuestCaptured(payload) {
     // Award XP for capturing a guest (battle win)
     gainXP(xpGained);
 
-    // Play defeat music for the captured guest
-    EventBus.emit('play-music', 'defeat');
+    // Play victory music for capturing the guest (player won!)
+    EventBus.emit('play-victory-sound');
 
     playerStats.value.totalBattles++;
 
@@ -536,7 +536,7 @@ function gainXP(amount) {
 
   if (pending.length > 0) {
     // Play victory fanfare when leveling up
-    EventBus.emit('play-music', 'victoryFanfare');
+    EventBus.emit('play-victory-sound');
     levelUpQueue.value.push(...pending);
     if (!showLevelComplete.value) {
       showNextLevelUp();

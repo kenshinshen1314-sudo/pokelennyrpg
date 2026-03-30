@@ -9,7 +9,7 @@ import {
   getWorldAndSegmentForLevel,
   getLevelForWorldAndSegment
 } from '../WorldConfig';
-import { GlobalMusicManager } from '../GlobalMusicManager';
+import { GameAudioManager } from '../GameAudioManager';
 
 interface NPC {
   id: string;
@@ -191,8 +191,8 @@ export class WorldMapScene extends Phaser.Scene {
       this.handleInteraction();
     });
 
-    // Listen for battle-ended event from Vue layer
-    this.game.events.on('battle-ended', () => {
+    // Listen for battle-ended event from EventBus (emitted by BattleScene)
+    EventBus.on('battle-ended', () => {
       this.battleActive = false;
       // Reset challenged status so player can encounter same NPC again
       const previousNPC = this.nearestNPC;
@@ -204,7 +204,7 @@ export class WorldMapScene extends Phaser.Scene {
     });
 
     // Listen for battle-rejected event (player walked away)
-    this.game.events.on('battle-rejected', () => {
+    EventBus.on('battle-rejected', () => {
       console.log('[WorldMapScene] Battle rejected, clearing nearest NPC');
       this.nearestNPC = null;
       this.battleActive = false;
@@ -234,8 +234,8 @@ export class WorldMapScene extends Phaser.Scene {
     });
 
     // Initialize and play music
-    GlobalMusicManager.initialize(this);
-    GlobalMusicManager.play('overworld');
+    GameAudioManager.initialize(this);
+    GameAudioManager.playMapMusic('overworld');
   }
 
   private createMap() {

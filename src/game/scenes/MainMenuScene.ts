@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { EventBus } from '../EventBus';
-import { GlobalMusicManager } from '../GlobalMusicManager';
+import { GameAudioManager } from '../GameAudioManager';
 
 export class MainMenuScene extends Phaser.Scene {
   private playerName = '';
@@ -15,11 +15,11 @@ export class MainMenuScene extends Phaser.Scene {
   }
 
   create() {
-    // Initialize global music manager
-    GlobalMusicManager.initialize(this);
+    // Initialize global audio manager
+    GameAudioManager.initialize(this);
 
-    // Play menu music (will respect mute state)
-    GlobalMusicManager.play('menu');
+    // Play menu music
+    GameAudioManager.playMapMusic('menu');
 
     // Background gradient
     const graphics = this.add.graphics();
