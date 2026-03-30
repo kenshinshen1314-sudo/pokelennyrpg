@@ -209,6 +209,22 @@ export class WorldMapScene extends Phaser.Scene {
       this.battleActive = false;
     });
 
+    // Listen for remove-npc event (guest captured)
+    EventBus.on('remove-npc', (guestId: string) => {
+      console.log('[WorldMapScene] Removing NPC:', guestId);
+      this.hideNPC(guestId);
+    });
+
+    // Listen for restore-captured-guests event (game loaded)
+    EventBus.on('restore-captured-guests', (capturedGuestIds: string[]) => {
+      console.log('[WorldMapScene] Restoring captured guests:', capturedGuestIds);
+      if (Array.isArray(capturedGuestIds)) {
+        capturedGuestIds.forEach((guestId: string) => {
+          this.hideNPC(guestId);
+        });
+      }
+    });
+
     console.log('[WorldMapScene] Created:', {
       map: this.worldConfig.key,
       world: this.currentWorld,
@@ -491,6 +507,21 @@ export class WorldMapScene extends Phaser.Scene {
       if (npc.nameText) npc.nameText.destroy();
     });
     this.npcs = [];
+  }
+
+  private hideNPC(guestId: string) {
+    const npc = this.npcs.find(n => n.id === guestId);
+    if (npc) {
+      npc.defeated = true;
+      if (npc.sprite) {
+        npc.sprite.setVisible(false);
+        npc.sprite.disableInteractive();
+      }
+      if (npc.nameText) {
+        npc.nameText.setVisible(false);
+      }
+      console.log('[WorldMapScene] NPC hidden:', npc.name);
+    }
   }
 
   private isSpawnableTile(x: number, y: number): boolean {

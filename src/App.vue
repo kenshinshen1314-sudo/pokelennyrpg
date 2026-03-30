@@ -20,6 +20,7 @@ import LeaderboardPanel from './components/LeaderboardPanel.vue';
 import { EventBus } from './game/EventBus';
 import guestDataManager from './game/GuestData';
 import { leaderboardService } from './services/supabase-leaderboard';
+import { gameSaveService } from './services/gameSaveService';
 import { getStageOpponents, STAGE_CONFIG, getTotalStages } from './game/StageConfig';
 
 // Game state
@@ -36,9 +37,23 @@ const showMobileMenu = ref(false);
 
 // Player data
 const playerName = ref('Player');
-const sessionId = ref(localStorage.getItem('lennyrpg-session-id') || crypto.randomUUID());
-if (!localStorage.getItem('lennyrpg-session-id')) {
-  localStorage.setItem('lennyrpg-session-id', sessionId.value);
+// Session ID is based on player name (for cross-browser save/load)
+const sessionId = ref('');
+function updateSessionId() {
+  if (playerName.value && playerName.value !== 'Player') {
+    // Check if we have an existing session for this player name
+    const existingSession = localStorage.getItem(`lennyrpg-session-${playerName.value}`);
+    if (existingSession) {
+      sessionId.value = existingSession;
+      console.log('[App] Restored session for', playerName.value, ':', sessionId.value);
+      // Load saved game for this session
+      loadSavedGame();
+    } else {
+      sessionId.value = crypto.randomUUID();
+      localStorage.setItem(`lennyrpg-session-${playerName.value}`, sessionId.value);
+      console.log('[App] Created new session for', playerName.value, ':', sessionId.value);
+    }
+  }
 }
 const showShareModal = ref(false);
 
@@ -278,6 +293,9 @@ function handleGuestCaptured(payload) {
     // Save score to global leaderboard (async, non-blocking)
     saveScoreToLeaderboard();
 
+    // Save full game state to Supabase
+    saveGameToSupabase();
+
   }
 }
 
@@ -304,6 +322,109 @@ async function saveScoreToLeaderboard() {
     console.error('❌ Failed to save score to leaderboard:', error);
     // Don't block gameplay if leaderboard fails
   }
+}
+
+async function saveGameToSupabase() {
+  const capturedGuests = collection.value
+    .filter(g => g.captured)
+    .map(g => g.id);
+
+  try {
+    await gameSaveService.saveGame({
+      sessionId: sessionId.value,
+      playerName: playerName.value,
+      level: playerStats.value.level,
+      xp: playerStats.value.xp,
+      hp: playerStats.value.hp,
+      maxHp: playerStats.value.maxHp,
+      capturedGuests: capturedGuests,
+      battleStats: {
+        correct: playerStats.value.rightAnswers,
+        wrong: playerStats.value.wrongAnswers,
+        total: playerStats.value.totalBattles
+      },
+      currentLevel: currentGameLevel.value || 1
+    });
+  } catch (error) {
+    console.warn('[App] Failed to save game:', error);
+  }
+}
+
+async function loadSavedGame() {
+  if (!sessionId.value) return;
+
+  console.log('[App] Checking for saved game...');
+  try {
+    const savedData = await gameSaveService.loadGame(sessionId.value);
+    if (savedData && savedData.player_name) {
+      console.log('[App] Loading saved game:', savedData);
+
+      // Restore player name
+      playerName.value = savedData.player_name;
+
+      // Restore player stats
+      playerStats.value.level = savedData.level;
+      playerStats.value.xp = savedData.xp;
+      playerStats.value.hp = savedData.hp;
+      playerStats.value.maxHp = savedData.max_hp;
+      playerStats.value.rightAnswers = savedData.battle_stats.correct || 0;
+      playerStats.value.wrongAnswers = savedData.battle_stats.wrong || 0;
+      playerStats.value.totalBattles = (savedData.battle_stats.total || 0);
+
+      // Restore game level
+      currentGameLevel.value = savedData.current_level || 1;
+
+      // Mark guests as captured
+      const capturedGuests = savedData.captured_guests || [];
+      window.__savedCapturedGuests = capturedGuests;
+
+      // Apply captured guests to collection immediately if already loaded
+      if (collection.value.length > 0) {
+        console.log('[App] Applying captured guests immediately:', capturedGuests);
+        capturedGuests.forEach(guestId => {
+          const guest = collection.value.find(g => g.id === guestId);
+          if (guest) {
+            guest.captured = true;
+          }
+        });
+      }
+
+      // Notify WorldMapScene
+      EventBus.emit('game-loaded', {
+        currentLevel: savedData.current_level,
+        capturedGuests: capturedGuests
+      });
+
+      console.log('[App] Game loaded successfully');
+    } else {
+      console.log('[App] No saved game found, starting fresh');
+    }
+  } catch (error) {
+    console.error('[App] Failed to load game:', error);
+  }
+}
+
+function applySavedCapturedGuests() {
+  const savedCaptured = window.__savedCapturedGuests;
+  if (!savedCaptured || !Array.isArray(savedCaptured) || savedCaptured.length === 0) {
+    console.log('[App] No saved captured guests to apply');
+    return;
+  }
+
+  console.log('[App] Applying saved captured guests:', savedCaptured);
+  savedCaptured.forEach(guestId => {
+    const guest = collection.value.find(g => g.id === guestId);
+    if (guest) {
+      guest.captured = true;
+      console.log('[App] Marked guest as captured:', guest.name);
+    }
+  });
+
+  // Notify WorldMapScene to update NPCs
+  EventBus.emit('restore-captured-guests', savedCaptured);
+
+  // Clear the temporary storage
+  delete window.__savedCapturedGuests;
 }
 
 function showNextLevelUp() {
@@ -425,6 +546,8 @@ function handleShareStats() {
 
 function setPlayerName(name) {
   playerName.value = name || 'Player';
+  // Update session ID based on player name
+  updateSessionId();
 }
 
 function toggleMute() {
@@ -496,6 +619,11 @@ onMounted(() => {
     console.log('✓ Guests loaded event received:', selectedGuests.length, 'guests');
     collection.value = selectedGuests;
     console.log('Collection IDs:', collection.value.map(g => g.id).join(', '));
+
+    // Apply saved captured guests from previous session (if not already applied)
+    if (window.__savedCapturedGuests && window.__savedCapturedGuests.length > 0) {
+      applySavedCapturedGuests();
+    }
   });
 
   // Fallback: Initialize collection from GuestDataManager (loaded by Preloader)
@@ -515,6 +643,8 @@ onMounted(() => {
       collection.value = selectedGuests;
       console.log(`✓ Initialized collection with ${selectedGuests.length} guests:`, selectedGuests.map(g => `${g.id}:${g.name}`).slice(0, 5));
       clearInterval(checkInterval);
+      // Apply saved captured guests
+      applySavedCapturedGuests();
     } else if (attempts >= maxAttempts) {
       console.error('❌ Failed to load guests after', attempts, 'attempts');
       clearInterval(checkInterval);
@@ -525,8 +655,12 @@ onMounted(() => {
   setInterval(() => {
     if (capturedCount.value > 0) {
       saveScoreToLeaderboard();
+      saveGameToSupabase();
     }
   }, 30000);
+
+  // Load saved game from Supabase
+  loadSavedGame();
 
   // Load mute preference from localStorage
   const savedMuteState = localStorage.getItem('lennyrpg-muted');
