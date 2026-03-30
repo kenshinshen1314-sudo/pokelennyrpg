@@ -15,7 +15,7 @@ export const leaderboardService = {
   async getLeaderboard() {
     if (!ensureSupabase()) return [];
     const { data, error } = await supabase
-      .from('leaderboard')
+      .from('anonymous_leaderboard')
       .select('*')
       .order('level', { ascending: false })
       .order('xp', { ascending: false })
@@ -28,11 +28,16 @@ export const leaderboardService = {
 
   // Save player score
   async saveScore(playerData) {
-    if (!ensureSupabase()) return null;
+    console.log('[Leaderboard Service] saveScore called with:', playerData);
+    if (!ensureSupabase()) {
+      console.log('[Leaderboard Service] Supabase not enabled');
+      return null;
+    }
 
     // Use upsert to update same session or create new entry
+    console.log('[Leaderboard Service] Upserting to anonymous_leaderboard...');
     const { data, error } = await supabase
-      .from('leaderboard')
+      .from('anonymous_leaderboard')
       .upsert([{
         session_id: playerData.sessionId,
         player_name: playerData.name,
@@ -43,13 +48,18 @@ export const leaderboardService = {
         total: playerData.total,
         accuracy: playerData.accuracy,
         correct: playerData.correct,
-        wrong: playerData.wrong
+        wrong: playerData.wrong,
+        updated_at: new Date().toISOString()
       }], {
         onConflict: 'session_id',
         ignoreDuplicates: false
       });
 
-    if (error) throw error;
+    if (error) {
+      console.error('[Leaderboard Service] Error:', error);
+      throw error;
+    }
+    console.log('[Leaderboard Service] Success:', data);
     return data;
   },
 

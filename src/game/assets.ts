@@ -64,10 +64,6 @@ export function getGuestAvatarAssetPath(guestName: string, { leadingSlash = true
         return DEFAULT_AVATAR_PATH;
     }
 
-    if (guestName.includes('Elena Verna')) {
-        return leadingSlash ? ELENA_AVATAR_PATH : ELENA_AVATAR_PATH.slice(1);
-    }
-
     for (const [collab, replacement] of Object.entries(collaborationMappings)) {
         if (!guestName.includes(collab)) {
             continue;

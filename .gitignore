@@ -3,7 +3,7 @@
 
 node_modules/
 supabase/.env
-
+src/.env
 .env
 
 .gstack/

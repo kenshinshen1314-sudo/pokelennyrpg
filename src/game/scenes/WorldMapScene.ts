@@ -180,6 +180,11 @@ export class WorldMapScene extends Phaser.Scene {
       (window as any).showCollection?.();
     });
 
+    // Open leaderboard on L
+    this.input.keyboard!.on('keydown-L', () => {
+      (window as any).showLeaderboard?.();
+    });
+
     // Handle interaction on SPACE
     this.input.keyboard!.on('keydown-SPACE', () => {
       this.handleInteraction();

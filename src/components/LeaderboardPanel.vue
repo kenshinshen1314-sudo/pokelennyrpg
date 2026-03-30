@@ -10,7 +10,7 @@
       </div>
 
     <div class="leaderboard-content" v-if="!loading">
-      <div class="leaderboard-list">
+      <div class="leaderboard-list" v-if="currentPagePlayers.length > 0">
         <div
           v-for="(player, index) in currentPagePlayers"
           :key="player.id"
@@ -46,6 +46,13 @@
             </div>
           </div>
         </div>
+      </div>
+
+      <div class="empty-state" v-else>
+        <div class="empty-icon">🏆</div>
+        <p class="empty-title">No Players Yet</p>
+        <p class="empty-desc">Be the first to appear on the leaderboard!</p>
+        <p class="empty-desc">Defeat podcast guests to earn XP and climb the ranks.</p>
       </div>
 
       <div class="pagination" v-if="totalPages > 1">
@@ -701,6 +708,35 @@ onMounted(() => {
   font-size: 8px;
   color: #aaa;
   margin: 0;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  text-align: center;
+}
+
+.empty-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+  opacity: 0.7;
+}
+
+.empty-title {
+  font-size: 12px;
+  color: #FFD700;
+  margin: 0 0 12px 0;
+  font-weight: bold;
+}
+
+.empty-desc {
+  font-size: 8px;
+  color: #aaa;
+  margin: 0 0 8px 0;
+  line-height: 1.6;
 }
 
 /* Scrollbar styling */

@@ -7,7 +7,12 @@ import { createClient } from '@supabase/supabase-js';
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
+console.log('[Supabase] VITE_SUPABASE_URL:', supabaseUrl);
+console.log('[Supabase] VITE_SUPABASE_ANON_KEY:', supabaseAnonKey ? '***' + supabaseAnonKey.slice(-10) : 'undefined');
+
 export const isSupabaseEnabled = Boolean(supabaseUrl && supabaseAnonKey);
+
+console.log('[Supabase] isSupabaseEnabled:', isSupabaseEnabled);
 
 if (!isSupabaseEnabled) {
   console.warn('Missing Supabase environment variables. Leaderboard features disabled.');
