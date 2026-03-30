@@ -5,15 +5,15 @@ export const MENU_LOGO_PATH = `GameLogo.${AVATAR_EXTENSION}`;
 export const BATTLE_BACKGROUND_PATH = `/assets/battle-background.${AVATAR_EXTENSION}`;
 
 export const AUDIO_TRACKS = {
-    menu: { key: 'menu-music', path: 'audio/music/menu-theme.ogg' },
-    overworld: { key: 'overworld-music', path: 'audio/music/overworld-theme.ogg' },
+    menu: { key: 'menu-music', path: 'audio/music/menu-theme.wav' },
+    overworld: { key: 'overworld-music', path: 'audio/music/overworld-theme.wav' },
     desert: { key: 'desert-music', path: 'audio/music/desert-theme.mp3' },
     town: { key: 'town-music', path: 'audio/music/town-theme.ogg' },
-    battle: { key: 'battle-music', path: 'audio/music/battle-theme.ogg' },
+    battle: { key: 'battle-music', path: 'audio/music/battle-theme.wav' },
     battleIntense: { key: 'battle-music-intense', path: 'audio/music/battle-theme-intense.ogg' },
     bossBattle: { key: 'boss-battle-music', path: 'audio/music/boss-battle-theme.ogg' },
-    victoryFanfare: { key: 'victory-fanfare', path: 'audio/music/victory-fanfare.ogg' },
-    defeat: { key: 'defeat-music', path: 'audio/music/defeat-theme.ogg' }
+    victoryFanfare: { key: 'victory-fanfare', path: 'audio/music/victory-fanfare.wav' },
+    defeat: { key: 'defeat-music', path: 'audio/music/defeat-theme.wav' }
 };
 
 const sanitizeGuestFileName = (value: string) => value

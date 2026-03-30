@@ -9,6 +9,7 @@ import {
   getWorldAndSegmentForLevel,
   getLevelForWorldAndSegment
 } from '../WorldConfig';
+import { GlobalMusicManager } from '../GlobalMusicManager';
 
 interface NPC {
   id: string;
@@ -231,6 +232,10 @@ export class WorldMapScene extends Phaser.Scene {
       segment: this.currentSegment,
       level: this.currentLevel
     });
+
+    // Initialize and play music
+    GlobalMusicManager.initialize(this);
+    GlobalMusicManager.play('overworld');
   }
 
   private createMap() {

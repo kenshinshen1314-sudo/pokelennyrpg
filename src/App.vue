@@ -57,8 +57,8 @@ function updateSessionId() {
 }
 const showShareModal = ref(false);
 
-// Audio control
-const isMuted = ref(false);
+// Audio control - default to muted, only play when explicitly unmuted
+const isMuted = ref(true);
 const isMobile = ref(false);
 const isPortrait = ref(false);
 
@@ -285,6 +285,10 @@ function handleGuestCaptured(payload) {
     guest.captured = true;
     // Award XP for capturing a guest (battle win)
     gainXP(xpGained);
+
+    // Play defeat music for the captured guest
+    EventBus.emit('play-music', 'defeat');
+
     playerStats.value.totalBattles++;
 
     // Notify Overworld to remove this NPC
@@ -531,6 +535,8 @@ function gainXP(amount) {
   }
 
   if (pending.length > 0) {
+    // Play victory fanfare when leveling up
+    EventBus.emit('play-music', 'victoryFanfare');
     levelUpQueue.value.push(...pending);
     if (!showLevelComplete.value) {
       showNextLevelUp();
@@ -662,9 +668,10 @@ onMounted(() => {
   // Load saved game from Supabase
   loadSavedGame();
 
-  // Load mute preference from localStorage
+  // Load mute preference from localStorage (default to muted if not set)
   const savedMuteState = localStorage.getItem('lennyrpg-muted');
   if (savedMuteState !== null) {
+    // Only override default if user has explicitly set preference
     isMuted.value = savedMuteState === 'true';
     // Apply mute state to Phaser
     setTimeout(() => {

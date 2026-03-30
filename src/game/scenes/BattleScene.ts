@@ -5,6 +5,8 @@ import {
   SEMANTIC_COLORS,
 } from '../utils/Constants';
 import { GameState } from '../Game';
+import { GlobalMusicManager } from '../GlobalMusicManager';
+import { EventBus } from '../EventBus';
 
 export class BattleScene extends Phaser.Scene {
   private opponentSprite!: Phaser.GameObjects.Sprite;
@@ -23,6 +25,10 @@ export class BattleScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#0a0a1a');
     this.opponentHp = GameState.opponent?.hp ?? 99;
     this.maxOpponentHp = this.opponentHp;
+
+    // Initialize and play battle music
+    GlobalMusicManager.initialize(this);
+    GlobalMusicManager.play('battle');
 
     this.createBattleLayout();
     this.createOpponent();
